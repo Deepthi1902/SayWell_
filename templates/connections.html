@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Caregiver Connections &amp; Approval – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Patient Connection &amp; Approval</h1>
+    <p class="page-subtitle">
+      You stay in full control. Caregivers can only see information and use tools that you explicitly approve.
+    </p>
+  </div>
+</div>
+
+<!-- Invitation Code -->
+<section class="card mb-3">
+  <h2 style="margin-top:0;">Your Private Invitation Code</h2>
+  <p class="page-subtitle mb-2">
+    Give this code only to a family member or caregiver you want to connect with. Entering the code sends you a request — it does <strong>not</strong> grant automatic access.
+  </p>
+  <div class="row">
+    <span class="invite-code-box">{{ profile.invitation_code }}</span>
+    <button type="button" class="btn btn-outline" data-copy-text="{{ profile.invitation_code }}">Copy Code</button>
+    <form method="post" action="{{ url_for('connections') }}" style="margin:0;"
+          data-confirm="Generate a new invitation code? The old code will stop working for new requests.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="regenerate_code">
+      <button type="submit" class="btn btn-soft">Generate New Code</button>
+    </form>
+  </div>
+</section>
+
+<!-- Pending & Approved Connections -->
+<section class="card mb-3">
+  <h2 style="margin-top:0;">Caregiver Requests &amp; Active Connections</h2>
+  {% if connections %}
+    <div class="stack">
+      {% for c in connections %}
+        <article class="card-soft">
+          <div class="row-between mb-1">
+            <div>
+              <strong style="font-size:1.1rem;">{{ c.caregiver_name }}</strong>
+              <span class="form-hint">({{ c.caregiver_email }})</span>
+            </div>
+            <span class="badge badge-{{ c.status }}">{{ c.status|title }}</span>
+          </div>
+          {% if c.request_note %}
+            <p class="form-hint" style="margin:0.2rem 0 0.75rem;">Note: “{{ c.request_note }}”</p>
+          {% endif %}
+
+          {% if c.status == 'pending' %}
+            <form method="post" action="{{ url_for('connections') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="connection_id" value="{{ c.id }}">
+              <div class="stack mb-2" style="gap:0.45rem;">
+                <label class="check-label">
+                  <input type="checkbox" name="can_view_shared_messages" value="1" checked>
+                  Allow viewing messages &amp; phrases I explicitly share
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" name="can_manage_vocab" value="1">
+                  Allow adding/editing my custom vocabulary &amp; categories
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" name="can_manage_settings" value="1">
+                  Allow helping adjust my accessibility settings
+                </label>
+              </div>
+              <div class="row">
+                <button type="submit" name="action" value="approve" class="btn btn-secondary">Approve Connection</button>
+                <button type="submit" name="action" value="reject" class="btn btn-danger-outline">Reject Request</button>
+              </div>
+            </form>
+
+          {% elif c.status == 'approved' %}
+            <form method="post" action="{{ url_for('connections') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="connection_id" value="{{ c.id }}">
+              <div class="stack mb-2" style="gap:0.45rem;">
+                <label class="check-label">
+                  <input type="checkbox" name="can_view_shared_messages" value="1" {% if c.can_view_shared_messages %}checked{% endif %}>
+                  Can view explicitly shared messages &amp; phrases
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" name="can_manage_vocab" value="1" {% if c.can_manage_vocab %}checked{% endif %}>
+                  Can add/edit custom vocabulary
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" name="can_manage_settings" value="1" {% if c.can_manage_settings %}checked{% endif %}>
+                  Can help adjust accessibility settings
+                </label>
+              </div>
+              <div class="row">
+                <button type="submit" name="action" value="update" class="btn btn-primary btn-sm">Update Permissions</button>
+                <button type="submit" name="action" value="revoke" class="btn btn-danger-outline btn-sm">Revoke Access</button>
+              </div>
+            </form>
+          {% else %}
+            <p class="form-hint" style="margin:0;">This caregiver currently has no access to your account.</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="form-hint" style="margin:0;">No caregivers have sent a request yet.</p>
+  {% endif %}
+</section>
+
+<!-- Direct Caregiver Contact Management (Add / Edit / Remove) -->
+<section class="card mb-3">
+  <div class="row-between mb-1">
+    <h2 style="margin:0;">My Caregiver Contacts (Add / Edit / Remove)</h2>
+    <a href="{{ url_for('emergency_contacts') }}" class="btn btn-soft btn-sm">Escalation &amp; Audit Log</a>
+  </div>
+  <p class="form-hint">Save caregiver phone details and set who receives your SOS emergency alerts first.</p>
+
+  <form method="post" action="{{ url_for('connections') }}" class="card-soft mb-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="add_contact">
+    <h3 style="margin-top:0;">+ Add Caregiver Details</h3>
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label for="conn-cg-name">Caregiver Name</label>
+        <input id="conn-cg-name" name="contact_name" type="text" required maxlength="80" placeholder="e.g., Arjun Rao">
+      </div>
+      <div class="form-group">
+        <label for="conn-cg-rel">Relationship</label>
+        <input id="conn-cg-rel" name="relationship" type="text" maxlength="48" placeholder="e.g., Family Caregiver, Nurse">
+      </div>
+      <div class="form-group">
+        <label for="conn-cg-phone">Phone Number</label>
+        <input id="conn-cg-phone" name="phone" type="tel" maxlength="32" placeholder="+91 98000 00101">
+      </div>
+      <div class="form-group">
+        <label for="conn-cg-link">Link Approved Account (Optional)</label>
+        <select id="conn-cg-link" name="caregiver_id">
+          <option value="">Contact details only</option>
+          {% for cg in approved_caregivers %}
+            <option value="{{ cg.caregiver_id }}">{{ cg.full_name }} ({{ cg.email }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="conn-cg-prio">Priority (1 = First)</label>
+        <input id="conn-cg-prio" name="priority_order" type="number" min="1" max="20" value="{{ (contacts|length) + 1 }}">
+      </div>
+      <div class="form-group">
+        <label for="conn-cg-tier">Role</label>
+        <select id="conn-cg-tier" name="role_tier">
+          <option value="primary">Primary Caregiver</option>
+          <option value="secondary" selected>Secondary Caregiver</option>
+          <option value="other">Other Contact</option>
+        </select>
+      </div>
+    </div>
+    <div class="row mb-2">
+      <label class="check-label"><input type="checkbox" name="is_authorized" value="1" checked> Authorised to receive SOS alerts</label>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Caregiver</button>
+  </form>
+
+  {% if contacts %}
+    <div class="stack">
+      {% for c in contacts %}
+        <article class="card-soft">
+          <div class="row-between mb-1">
+            <div>
+              <strong>Priority {{ c.priority_order }}: {{ c.contact_name }}</strong>
+              <span class="badge">{{ c.role_tier|title }}</span>
+            </div>
+            <span class="badge {% if c.is_authorized %}badge-approved{% else %}badge-cancelled{% endif %}">
+              {{ 'Authorised' if c.is_authorized else 'Paused' }}
+            </span>
+          </div>
+          <div class="form-hint mb-1">
+            {{ c.relationship or 'Caregiver' }}
+            {% if c.phone %} · {{ c.phone }}{% endif %}
+          </div>
+          <details>
+            <summary style="cursor:pointer; font-weight:700; color:var(--teal-primary);">Edit Caregiver</summary>
+            <form method="post" action="{{ url_for('connections') }}" class="mt-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="action" value="update_contact">
+              <input type="hidden" name="contact_id" value="{{ c.contact_id }}">
+              <div class="grid grid-2">
+                <div class="form-group"><label>Name</label><input name="contact_name" type="text" value="{{ c.contact_name }}" required></div>
+                <div class="form-group"><label>Relationship</label><input name="relationship" type="text" value="{{ c.relationship }}"></div>
+                <div class="form-group"><label>Phone</label><input name="phone" type="tel" value="{{ c.phone }}"></div>
+                <div class="form-group">
+                  <label>Linked Approved Account</label>
+                  <select name="caregiver_id">
+                    <option value="">Contact details only</option>
+                    {% for cg in approved_caregivers %}
+                      <option value="{{ cg.caregiver_id }}" {% if c.caregiver_id == cg.caregiver_id %}selected{% endif %}>{{ cg.full_name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-group"><label>Priority</label><input name="priority_order" type="number" min="1" max="20" value="{{ c.priority_order }}"></div>
+                <div class="form-group">
+                  <label>Role</label>
+                  <select name="role_tier">
+                    <option value="primary" {% if c.role_tier == 'primary' %}selected{% endif %}>Primary</option>
+                    <option value="secondary" {% if c.role_tier == 'secondary' %}selected{% endif %}>Secondary</option>
+                    <option value="other" {% if c.role_tier == 'other' %}selected{% endif %}>Other</option>
+                  </select>
+                </div>
+              </div>
+              <label class="check-label mb-1"><input type="checkbox" name="is_authorized" value="1" {% if c.is_authorized %}checked{% endif %}> Authorised to receive SOS alerts</label>
+              <button type="submit" class="btn btn-secondary btn-sm">Save Changes</button>
+            </form>
+          </details>
+          <form method="post" action="{{ url_for('connections') }}" class="mt-1" data-confirm="Remove this caregiver contact?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="delete_contact">
+            <input type="hidden" name="contact_id" value="{{ c.contact_id }}">
+            <button type="submit" class="btn btn-danger-outline btn-sm">Remove Caregiver</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="form-hint" style="margin:0;">No caregiver contacts saved yet. Add one above.</p>
+  {% endif %}
+</section>
+
+<!-- Explicitly Shared Messages -->
+<section class="card">
+  <h2 style="margin-top:0;">Messages You Explicitly Shared</h2>
+  <p class="form-hint">Only messages listed here (and saved phrases marked “Shared”) are visible to approved caregivers.</p>
+
+  <form method="post" action="{{ url_for('connections') }}" class="row mb-2" style="align-items:stretch;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="share_message">
+    <input type="text" name="message_text" required style="flex:1; min-width:220px;"
+           placeholder="Write a message to explicitly share with approved caregivers..." aria-label="Message to share">
+    <button type="submit" class="btn btn-primary">Share Message</button>
+  </form>
+
+  {% if shared_messages %}
+    <div class="stack" style="gap:0.6rem;">
+      {% for m in shared_messages %}
+        <div class="card-soft row-between" style="padding:0.75rem 0.9rem;">
+          <div>
+            <strong>{{ m.message_text }}</strong>
+            <div class="form-hint">Source: {{ m.message_type|replace('_', ' ')|title }} · {{ m.shared_at }}</div>
+          </div>
+          <form method="post" action="{{ url_for('connections') }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="delete_shared">
+            <input type="hidden" name="message_id" value="{{ m.id }}">
+            <button type="submit" class="btn btn-danger-outline btn-sm">Remove</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="form-hint" style="margin:0;">You have not shared any messages yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

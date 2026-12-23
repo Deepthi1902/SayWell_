@@ -1,0 +1,24 @@
+{
+  "name": "SpeakEase – Your Voice, Your Way",
+  "short_name": "SpeakEase",
+  "description": "Assistive communication with native-language speech recognition, natural female voice, and instant caregiver beep alerts.",
+  "start_url": "/board",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff6fa",
+  "theme_color": "#c9447b",
+  "icons": [
+    {
+      "src": "/static/images/symbols/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/images/symbols/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

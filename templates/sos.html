@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}SOS Emergency Alarm – SpeakEase{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title" style="color:var(--danger-text);">SOS Emergency Alarm</h1>
+    <p class="page-subtitle">
+      Tap <strong>SOS ALARM</strong> to play a loud, clear, repeating emergency beep directly on this device until you click <strong>Stop Alarm</strong>.
+    </p>
+  </div>
+  <a href="{{ url_for('patient_dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+</div>
+
+<section class="sos-hero-cta mb-3" aria-label="Loud local SOS alarm">
+  <div>
+    <h2 style="margin:0 0 0.25rem; color:var(--danger-text);">Sound Loud Alarm on This Device</h2>
+    <p id="sos-page-status" style="margin:0; font-weight:600;">
+      No pop-ups, no forms, no redirects. The loud emergency beep plays right from your own device speaker.
+    </p>
+  </div>
+  <div class="row">
+    <button type="button" class="btn-sos-giant" data-local-sos="1" data-sos-status="sos-page-status" aria-pressed="false">
+      {{ symbol_svg('emergency', 28) }} SOS ALARM
+    </button>
+    <button type="button" class="btn btn-outline btn-lg" data-stop-local-sos hidden
+            style="border-color:var(--danger-primary); color:var(--danger-text); font-weight:900; min-height:76px; min-width:170px;">
+      STOP ALARM
+    </button>
+  </div>
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0;">How This Works</h2>
+  <ul style="margin:0; padding-left:1.25rem;">
+    <li>Clicking <strong>SOS ALARM</strong> plays a loud, repeating dual-tone emergency beep immediately on this device.</li>
+    <li>It does <strong>not</strong> send the beep to caregivers or leave this page.</li>
+    <li>Click <strong>STOP ALARM</strong> at any time to silence it immediately.</li>
+    <li>Volume respects your device's system volume settings. Make sure your device is not muted.</li>
+  </ul>
+</section>
+{% endblock %}

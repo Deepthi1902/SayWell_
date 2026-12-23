@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Emergency Communication – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title" style="color:var(--danger-text);">Emergency Communication</h1>
+    <p class="page-subtitle">
+      Tap any large button below to speak the message clearly right away. Works offline once loaded.
+    </p>
+  </div>
+  <div class="row">
+    <button type="button" class="btn btn-danger btn-lg" data-local-sos="1" data-sos-status="emg-preview" aria-pressed="false">
+      {{ symbol_svg('emergency', 22) }} SOS Alarm
+    </button>
+    <button type="button" class="btn btn-outline btn-lg" data-stop-local-sos hidden style="border-color:var(--danger-primary); color:var(--danger-text); font-weight:900;">
+      STOP ALARM
+    </button>
+    <button type="button" id="emg-repeat" class="btn btn-soft btn-lg">{{ symbol_svg('repeat', 20) }} Repeat Last</button>
+    <button type="button" id="emg-stop" class="btn btn-outline btn-lg">{{ symbol_svg('stop', 20) }} Stop Speech</button>
+  </div>
+</div>
+
+{% if profile and (profile.emergency_contact_name or profile.emergency_contact_phone) %}
+  <div class="alert alert-warning mb-2">
+    {{ symbol_svg('phone', 20) }}
+    <span>
+      <strong>Emergency Contact:</strong> {{ profile.emergency_contact_name }}
+      {% if profile.emergency_contact_phone %} · <strong>{{ profile.emergency_contact_phone }}</strong>{% endif %}
+    </span>
+  </div>
+{% endif %}
+
+<section class="emergency-grid mb-3" aria-label="Emergency phrases">
+  {% for item in emergency_items %}
+    <button type="button" class="emergency-tile" data-emg-speak="{{ item.spoken_text }}">
+      {{ symbol_svg(item.symbol_icon, 42) }}
+      <div>
+        <div class="emg-title">{{ item.label }}</div>
+        <div class="emg-sub">{{ item.spoken_text }}</div>
+      </div>
+    </button>
+  {% endfor %}
+</section>
+
+<section class="card card-emergency">
+  <h2 style="margin-top:0; color:var(--danger-text);">Last Spoken Emergency Message</h2>
+  <p id="emg-preview" style="font-size:1.35rem; font-weight:800; margin:0 0 1rem;">
+    Tap a button above to speak an urgent message.
+  </p>
+  <div class="row">
+    <a href="{{ url_for('pain_map') }}" class="btn btn-outline">Show Where It Hurts (Pain Map)</a>
+    <a href="{{ url_for('communication_board') }}" class="btn btn-outline">Open Full Board</a>
+    {% if is_patient %}
+      <a href="{{ url_for('sos_page') }}" class="btn btn-danger">{{ symbol_svg('emergency', 18) }} Send Live Caregiver SOS Alert</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const preview = document.getElementById("emg-preview");
+  document.querySelectorAll("[data-emg-speak]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const text = btn.getAttribute("data-emg-speak") || "";
+      preview.textContent = text;
+      window.SayWellSpeech.speak(text, { rate: 0.92 });
+    });
+  });
+  document.getElementById("emg-repeat").addEventListener("click", () => window.SayWellSpeech.repeat());
+  document.getElementById("emg-stop").addEventListener("click", () => window.SayWellSpeech.stop());
+});
+</script>
+{% endblock %}

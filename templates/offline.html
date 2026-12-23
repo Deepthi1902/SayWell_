@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Offline Communication – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Offline Communication Mode</h1>
+    <p class="page-subtitle">
+      Essential saved phrases and core symbols stored on this device stay usable even without an internet connection.
+    </p>
+  </div>
+  <span id="offline-sync-badge" class="badge badge-approved">Local Cache Ready</span>
+</div>
+
+<section class="composer-card" aria-label="Offline message builder">
+  <label for="offline-message-input" class="form-label">Your Message</label>
+  <textarea id="offline-message-input" class="composer-input" placeholder="Tap a saved symbol below or type a message..."></textarea>
+  <div class="row">
+    <button type="button" id="off-speak" class="btn btn-primary btn-lg">{{ symbol_svg('speaker', 20) }} Speak Message</button>
+    <button type="button" id="off-repeat" class="btn btn-soft">Repeat</button>
+    <button type="button" id="off-stop" class="btn btn-outline">Stop</button>
+    <button type="button" id="off-clear" class="btn btn-outline">Clear</button>
+  </div>
+</section>
+
+<h2 class="mb-1">Saved Core Symbols &amp; Phrases</h2>
+<div id="offline-symbol-grid" class="symbol-grid mb-3"></div>
+
+<section class="card">
+  <h2 style="margin-top:0;">What Works Offline vs. Online</h2>
+  <div class="grid grid-2">
+    <div class="card-soft">
+      <strong>Available Offline</strong>
+      <ul>
+        <li>Cached core symbol board, emergency board, and pain body map.</li>
+        <li>Saved phrases &amp; vocabulary synced to browser LocalStorage.</li>
+        <li>Building and clearing messages on this device.</li>
+        <li>Text-to-Speech using built-in browser/device voices.</li>
+      </ul>
+    </div>
+    <div class="card-soft">
+      <strong>Requires Internet Connection</strong>
+      <ul>
+        <li>Signing in or registering new accounts.</li>
+        <li>Patient-caregiver invitations, approvals, and live sharing.</li>
+        <li>Saving new custom vocabulary or uploading images to SQLite.</li>
+        <li>Syncing settings across different devices.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const input = document.getElementById("offline-message-input");
+  const grid = document.getElementById("offline-symbol-grid");
+  const badge = document.getElementById("offline-sync-badge");
+  const bundle = window.SayWellOffline ? window.SayWellOffline.getBundle() : { vocabulary: [], saved_phrases: [] };
+  const lastSync = window.SayWellOffline ? window.SayWellOffline.getLastSync() : "";
+
+  if (lastSync) {
+    badge.textContent = "Last synced: " + lastSync;
+  }
+
+  const items = [];
+  (bundle.saved_phrases || []).forEach((p) => {
+    items.push({ label: p.label || "Saved Phrase", spoken_text: p.phrase_text, emergency: false });
+  });
+  (bundle.vocabulary || []).slice(0, 24).forEach((v) => {
+    items.push({ label: v.label, spoken_text: v.spoken_text, emergency: Boolean(v.is_emergency) });
+  });
+
+  if (!items.length) {
+    grid.innerHTML = "<p>No saved phrases cached yet. Visit SayWell online once to sync your full board.</p>";
+  } else {
+    items.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "symbol-tile" + (item.emergency ? " is-emergency" : "");
+      const lbl = document.createElement("span");
+      lbl.className = "symbol-label";
+      lbl.textContent = item.label;
+      const sub = document.createElement("span");
+      sub.className = "symbol-sub";
+      sub.textContent = item.spoken_text;
+      btn.appendChild(lbl);
+      btn.appendChild(sub);
+      btn.addEventListener("click", () => {
+        // Replace previous picture-generated sentence completely
+        input.value = item.spoken_text;
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  document.getElementById("off-speak").addEventListener("click", () => window.SayWellSpeech.speak(input.value));
+  document.getElementById("off-repeat").addEventListener("click", () => window.SayWellSpeech.repeat());
+  document.getElementById("off-stop").addEventListener("click", () => window.SayWellSpeech.stop());
+  document.getElementById("off-clear").addEventListener("click", () => { input.value = ""; });
+});
+</script>
+{% endblock %}

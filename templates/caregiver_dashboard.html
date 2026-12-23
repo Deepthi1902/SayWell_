@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Caregiver Dashboard – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Caregiver Dashboard</h1>
+    <p class="page-subtitle">
+      Welcome, {{ current_user.full_name }}. You can only view patient information and assist with settings after explicit patient approval.
+    </p>
+  </div>
+  <div class="row">
+    <button type="button" id="sos-sound-toggle" class="btn btn-primary btn-sm">Enable Beep</button>
+    <button type="button" id="sos-test-sound" class="btn btn-outline btn-sm">Test Beep</button>
+    <button type="button" id="sos-enable-push" class="btn btn-outline btn-sm">Browser Alerts</button>
+  </div>
+</div>
+
+<!-- Real-Time Caregiver Beep Alerts Panel -->
+<section class="card card-emergency mb-3" aria-live="polite" aria-label="Real-time patient beep alerts">
+  <div class="row-between mb-2">
+    <div class="row">
+      {{ symbol_svg('emergency', 24) }}
+      <h2 style="margin:0; color:var(--danger-text);">Real-Time Beep Alerts</h2>
+    </div>
+    <span id="sos-live-pill" class="badge badge-approved">Connecting Live...</span>
+  </div>
+  <div id="caregiver-sos-alerts" data-initial-active="{{ active_sos_count }}">
+    {% if sos_alerts %}
+      {% for a in sos_alerts %}
+        <article class="sos-alert-card mb-2 is-{{ a.status }}" data-alert-id="{{ a.alert_id }}">
+          <div class="row-between">
+            <div>
+              <strong>{{ a.patient_name }} — {{ a.emergency_label }}</strong>
+              <div class="form-hint">Alert #{{ a.alert_id }} · {{ a.created_at }} UTC{% if a.acknowledged_by_name %} · Seen by {{ a.acknowledged_by_name }}{% endif %}</div>
+            </div>
+            <div class="row">
+              <span class="badge badge-{{ a.display_status|lower }}">{{ a.display_status }}</span>
+              {% if a.is_alarm_active %}
+                <button type="button" class="btn btn-ack-emergency btn-sm" data-ack-id="{{ a.alert_id }}">Mark Seen</button>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    {% else %}
+      <p class="form-hint" style="margin:0;">No alerts yet. Keep this tab open to hear instant beeps when a patient taps SOS.</p>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Send Connection Request -->
+<section class="card mb-3">
+  <h2 style="margin-top:0;">Connect with a Patient Using Invitation Code</h2>
+  <form method="post" action="{{ url_for('caregiver_dashboard') }}" class="grid grid-3" style="align-items:end;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-group" style="margin:0;">
+      <label for="invitation_code">Patient Invitation Code</label>
+      <input id="invitation_code" name="invitation_code" type="text" required placeholder="e.g., SW-PRIYA-2026">
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label for="request_note">Short Note to Patient (Optional)</label>
+      <input id="request_note" name="request_note" type="text" maxlength="240" placeholder="e.g., Family caregiver">
+    </div>
+    <button type="submit" class="btn btn-primary">Send Connection Request</button>
+  </form>
+  <p class="form-hint mt-1" style="margin-bottom:0;">
+    Demo code to try a fresh request: <code>SW-PRIYA-2026</code>
+  </p>
+</section>
+
+<!-- Approved Patients -->
+{% if approved_connections %}
+  <section class="card-soft mb-3 row">
+    <strong>Approved Patients:</strong>
+    {% for c in approved_connections %}
+      <a href="{{ url_for('caregiver_dashboard', patient_id=c.patient_id) }}"
+         class="btn btn-sm {% if active_conn and active_conn.patient_id == c.patient_id %}btn-primary{% else %}btn-outline{% endif %}">
+        {{ c.patient_name }}
+      </a>
+    {% endfor %}
+  </section>
+{% endif %}
+
+{% if active_conn %}
+  <div class="card mb-3">
+    <div class="row-between mb-2">
+      <div>
+        <h2 style="margin:0;">{{ active_conn.patient_name }}</h2>
+        <div class="form-hint">
+          Preferred language: {{ active_conn.preferred_language or 'en-US' }}
+          {% if active_conn.emergency_contact_phone %} · Emergency contact: {{ active_conn.emergency_contact_name }} ({{ active_conn.emergency_contact_phone }}){% endif %}
+        </div>
+      </div>
+      <div class="row">
+        {% if active_conn.can_manage_vocab %}
+          <a href="{{ url_for('vocabulary', patient_id=active_conn.patient_id) }}" class="btn btn-primary btn-sm">Manage Vocabulary</a>
+        {% endif %}
+        {% if active_conn.can_manage_settings %}
+          <a href="{{ url_for('settings', patient_id=active_conn.patient_id) }}" class="btn btn-secondary btn-sm">Accessibility Settings</a>
+          <a href="{{ url_for('emergency_contacts', patient_id=active_conn.patient_id) }}" class="btn btn-outline btn-sm">Emergency Contacts</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if active_conn.communication_notes %}
+      <div class="alert alert-info" style="margin-bottom:1rem;">
+        <strong>Communication note:</strong> {{ active_conn.communication_notes }}
+      </div>
+    {% endif %}
+
+    <div class="row mb-2">
+      <span class="badge {% if active_conn.can_view_shared_messages %}badge-approved{% endif %}">
+        Shared messages: {{ 'Allowed' if active_conn.can_view_shared_messages else 'Private' }}
+      </span>
+      <span class="badge {% if active_conn.can_manage_vocab %}badge-approved{% endif %}">
+        Vocabulary: {{ 'Allowed' if active_conn.can_manage_vocab else 'Not permitted' }}
+      </span>
+      <span class="badge {% if active_conn.can_manage_settings %}badge-approved{% endif %}">
+        Settings: {{ 'Allowed' if active_conn.can_manage_settings else 'Not permitted' }}
+      </span>
+    </div>
+
+    {% if active_conn.can_view_shared_messages %}
+      <div class="grid grid-2 mt-2">
+        <div class="card-soft">
+          <h3 style="margin-top:0;">Explicitly Shared Messages</h3>
+          {% if shared_messages %}
+            <div class="stack" style="gap:0.55rem;">
+              {% for m in shared_messages %}
+                <div class="card row-between" style="padding:0.75rem;">
+                  <div>
+                    <strong>{{ m.message_text }}</strong>
+                    <div class="form-hint">{{ m.message_type|replace('_', ' ')|title }} · {{ m.shared_at }}</div>
+                  </div>
+                  <button type="button" class="btn btn-soft btn-sm" data-speak="{{ m.message_text }}">Speak</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="form-hint" style="margin:0;">No messages shared yet.</p>
+          {% endif %}
+        </div>
+
+        <div class="stack">
+          <div class="card-soft">
+            <h3 style="margin-top:0;">Shared Favourite Phrases</h3>
+            {% if shared_phrases %}
+              <ul style="margin:0; padding-left:1.2rem;">
+                {% for p in shared_phrases %}
+                  <li><strong>{{ p.label }}:</strong> {{ p.phrase_text }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="form-hint" style="margin:0;">No phrases marked as shared. Private phrases remain hidden.</p>
+            {% endif %}
+          </div>
+
+          <div class="card-soft">
+            <h3 style="margin-top:0;">Shared Pain Reports</h3>
+            {% if shared_pain %}
+              <ul style="margin:0; padding-left:1.2rem;">
+                {% for r in shared_pain %}
+                  <li>{{ r.generated_message }} <span class="form-hint">(Level {{ r.pain_level }})</span></li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="form-hint" style="margin:0;">No pain messages shared.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <p class="form-hint">The patient has not enabled viewing shared messages for this connection.</p>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="card mb-3">
+    <h2 style="margin-top:0;">No Approved Patients Yet</h2>
+    <p class="page-subtitle" style="margin:0;">Enter a patient's invitation code above. Private information remains locked until the patient approves.</p>
+  </div>
+{% endif %}
+
+{% if other_connections %}
+  <section class="card">
+    <h2 style="margin-top:0;">Pending &amp; Past Requests</h2>
+    <p class="form-hint">Patient names and private information remain protected until approval.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Account</th><th>Invitation Code</th><th>Status</th><th>Updated</th></tr>
+        </thead>
+        <tbody>
+          {% for c in other_connections %}
+            <tr>
+              <td>{{ c.patient_name }}</td>
+              <td><code>{{ c.invitation_code }}</code></td>
+              <td><span class="badge badge-{{ c.status }}">{{ c.status|title }}</span></td>
+              <td>{{ c.updated_at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

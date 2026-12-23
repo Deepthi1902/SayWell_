@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Sign In ({{ role|title }}) – SayWell{% endblock %}
+
+{% block content %}
+<div style="max-width:520px; margin: 1rem auto;">
+  <div class="card">
+    <div class="role-tabs" role="tablist" aria-label="Account type">
+      <a class="role-tab {% if role == 'patient' %}active{% endif %}"
+         href="{{ url_for('login', role='patient') }}"
+         role="tab" aria-selected="{{ 'true' if role == 'patient' else 'false' }}">
+        Patient Sign In
+      </a>
+      <a class="role-tab {% if role == 'caregiver' %}active{% endif %}"
+         href="{{ url_for('login', role='caregiver') }}"
+         role="tab" aria-selected="{{ 'true' if role == 'caregiver' else 'false' }}">
+        Caregiver Sign In
+      </a>
+    </div>
+
+    <h1 style="margin:0 0 0.35rem; font-size:1.6rem;">
+      {{ 'Patient' if role == 'patient' else 'Caregiver' }} Login
+    </h1>
+    <p class="page-subtitle mb-2">
+      {% if role == 'patient' %}
+        Access your personal communication board, saved phrases, pain map, and caregiver controls.
+      {% else %}
+        Connect with patients via invitation code and view only information explicitly shared with you.
+      {% endif %}
+    </p>
+
+    <form method="post" action="{{ url_for('login', role=role, next=request.args.get('next', '')) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="role" value="{{ role }}">
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required
+               value="{{ email or '' }}" placeholder="name@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required
+               placeholder="Enter your password">
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg">
+        Sign In as {{ 'Patient' if role == 'patient' else 'Caregiver' }}
+      </button>
+    </form>
+
+    <p class="mt-2" style="text-align:center;">
+      New to SayWell?
+      <a href="{{ url_for('register', role=role) }}"><strong>Create a {{ role }} account</strong></a>
+    </p>
+
+    <div class="card-soft mt-2" style="padding:0.85rem;">
+      <div class="row-between">
+        <strong style="font-size:0.88rem;">Quick Demo Credentials</strong>
+        <span class="badge badge-demo">Prototype Only</span>
+      </div>
+      {% if role == 'patient' %}
+        <p class="form-hint" style="margin:0.35rem 0 0;">
+          Email: <code>maya.patient@saywell.demo</code><br>
+          Password: <code>SayWellPatient!2026</code>
+        </p>
+      {% else %}
+        <p class="form-hint" style="margin:0.35rem 0 0;">
+          Email: <code>arjun.caregiver@saywell.demo</code><br>
+          Password: <code>SayWellCare!2026</code>
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

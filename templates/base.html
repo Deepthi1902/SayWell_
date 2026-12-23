@@ -1,0 +1,174 @@
+{% from "_icons.html" import symbol_svg %}
+<!DOCTYPE html>
+<html lang="en"
+      data-theme="{{ user_settings.theme }}"
+      data-button-size="{{ user_settings.button_size }}"
+      data-text-size="{{ user_settings.text_size }}"
+      data-interaction-mode="{{ user_settings.interaction_mode }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#c9447b">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}SpeakEase – Your Voice, Your Way{% endblock %}</title>
+  <link rel="manifest" href="{{ url_for('manifest') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/symbols/saywell-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-authenticated="{{ 'true' if current_user else 'false' }}"
+      data-user-role="{{ current_user.role if current_user else '' }}">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Shared LOUD Repeating Local SOS Emergency Beep Audio Asset -->
+  <audio id="saywell-local-sos-audio" src="{{ url_for('static', filename='audio/loud-sos-beep.wav') }}" loop preload="auto"></audio>
+
+  <!-- Persistent Local SOS Alarm Bar (shows immediately on THIS device when SOS is clicked) -->
+  <div id="local-sos-alarm-bar" class="global-sos-overlay" hidden role="alertdialog" aria-live="assertive" aria-labelledby="local-sos-alarm-title">
+    <div class="global-sos-inner row-between">
+      <div>
+        <div id="local-sos-alarm-title" class="global-sos-title" style="font-size:1.25rem;">
+          {{ symbol_svg('emergency', 26) }} SOS EMERGENCY ALARM IS SOUNDING
+        </div>
+        <div id="local-sos-alarm-status" style="font-weight:700; font-size:0.95rem; margin-top:0.2rem;">
+          Loud beep plays continuously on this device until you click Stop Alarm.
+        </div>
+        <div id="local-sos-blocked-warn" class="audio-blocked-warning mt-1" hidden style="margin-bottom:0;">
+          <span>Audio was blocked by the browser. Click Play Alarm Now and check your device volume.</span>
+          <button type="button" id="local-sos-retry-play" class="btn btn-danger btn-sm">Play Alarm Now</button>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" id="local-sos-stop-btn" class="btn btn-outline btn-lg" style="background:#ffffff; color:#7a1023; border-color:#ffd6a5; font-weight:900; min-width:170px;">
+          STOP ALARM
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="offline-banner" class="status-banner" role="status" aria-live="polite" hidden>
+    <div class="banner-inner">
+      {{ symbol_svg('alert', 18) }}
+      <span>Offline mode: Core saved symbols, phrases, emergency board, and local text-to-speech stay available. Account syncing and caregiver sharing resume when connected.</span>
+    </div>
+  </div>
+
+  <!-- Note: SOS alarm plays loudly directly on the user's own device -->
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='images/symbols/saywell-logo.svg') }}" alt="">
+        <span>
+          SpeakEase
+          <span class="brand-tagline">Your Voice, Your Way</span>
+        </span>
+      </a>
+
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="main-nav">
+        Menu
+      </button>
+
+      <nav id="main-nav" class="main-nav" aria-label="Main navigation">
+        {% if current_user and current_user.role == 'patient' %}
+          <a class="nav-link {% if request.endpoint == 'patient_dashboard' %}active{% endif %}" href="{{ url_for('patient_dashboard') }}">Dashboard</a>
+          <a class="nav-link {% if request.endpoint == 'communication_board' %}active{% endif %}" href="{{ url_for('communication_board') }}">Board</a>
+          <a class="nav-link {% if request.endpoint == 'pain_map' %}active{% endif %}" href="{{ url_for('pain_map') }}">Pain Map</a>
+          <a class="nav-link {% if request.endpoint == 'phrases' %}active{% endif %}" href="{{ url_for('phrases') }}">Phrases</a>
+          <a class="nav-link hide-in-simple {% if request.endpoint == 'vocabulary' %}active{% endif %}" href="{{ url_for('vocabulary') }}">Vocabulary</a>
+          <a class="nav-link hide-in-simple {% if request.endpoint == 'connections' %}active{% endif %}" href="{{ url_for('connections') }}">Caregivers</a>
+          <a class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}" href="{{ url_for('settings') }}">Settings</a>
+          <a class="nav-link nav-emergency {% if request.endpoint == 'sos_page' %}active{% endif %}" href="{{ url_for('sos_page') }}">
+            {{ symbol_svg('emergency', 16) }} SOS
+          </a>
+        {% elif current_user and current_user.role == 'caregiver' %}
+          <a class="nav-link {% if request.endpoint == 'caregiver_dashboard' %}active{% endif %}" href="{{ url_for('caregiver_dashboard') }}">
+            Caregiver Home
+            <span id="nav-sos-count" class="nav-sos-count" {% if not active_sos_count %}hidden{% endif %}>{{ active_sos_count }}</span>
+          </a>
+          <a class="nav-link {% if request.endpoint == 'vocabulary' %}active{% endif %}" href="{{ url_for('vocabulary') }}">Vocabulary</a>
+          <a class="nav-link {% if request.endpoint == 'emergency_contacts' %}active{% endif %}" href="{{ url_for('emergency_contacts') }}">Contacts</a>
+          <a class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}" href="{{ url_for('settings') }}">Settings</a>
+          <a class="nav-link {% if request.endpoint == 'testing' %}active{% endif %}" href="{{ url_for('testing') }}">Testing Guide</a>
+        {% else %}
+          <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Home</a>
+          <a class="nav-link {% if request.endpoint == 'communication_board' %}active{% endif %}" href="{{ url_for('communication_board') }}">Try Board</a>
+          <a class="nav-link {% if request.endpoint == 'pain_map' %}active{% endif %}" href="{{ url_for('pain_map') }}">Pain Map</a>
+          <a class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}" href="{{ url_for('settings') }}">Accessibility</a>
+          <a class="nav-link hide-in-simple {% if request.endpoint == 'testing' %}active{% endif %}" href="{{ url_for('testing') }}">Testing Guide</a>
+        {% endif %}
+        <a class="nav-link nav-emergency {% if request.endpoint == 'emergency' %}active{% endif %}" href="{{ url_for('emergency') }}">
+          {{ symbol_svg('emergency', 16) }} Emergency
+        </a>
+      </nav>
+
+      <div class="header-actions">
+        <span id="conn-pill" class="conn-pill" role="status" aria-live="polite">
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span id="conn-pill-text">Online</span>
+        </span>
+        {% if current_user %}
+          <form method="post" action="{{ url_for('logout') }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-outline btn-sm">Sign Out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('login', role='patient') }}" class="btn btn-primary btn-sm">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-content">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="mb-2" role="region" aria-label="Notifications">
+            {% for category, msg in messages %}
+              <div class="alert alert-{{ category if category in ('success', 'error', 'warning', 'info') else 'info' }}" role="alert">
+                <span>{{ msg }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>SpeakEase</strong> · Your Voice, Your Way (Python, Flask, SQLite).
+        Not a medical diagnostic tool.
+      </div>
+      <div class="row">
+        <a href="{{ url_for('offline_page') }}">Offline Guide</a>
+        <a href="{{ url_for('testing') }}">Testing &amp; Evaluation</a>
+        <a href="{{ url_for('settings') }}">Accessibility Settings</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- User-Controlled Live Speech Bar (hidden until user clicks Speak) -->
+  <div id="speech-bar" class="speech-bar" hidden role="status" aria-live="polite">
+    <span class="speech-wave" aria-hidden="true"></span>
+    <span id="speech-bar-text" style="font-weight:700; font-size:0.9rem;">Speaking...</span>
+    <button type="button" id="speech-bar-repeat" class="btn btn-soft btn-sm">Repeat</button>
+    <button type="button" id="speech-bar-stop" class="btn btn-danger btn-sm">Stop</button>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="aria-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    window.SAYWELL_SETTINGS = {{ user_settings | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/speech.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/voice_input.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/offline.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/sos.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

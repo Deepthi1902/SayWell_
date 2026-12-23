@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}SpeakEase – Your Voice, Your Way{% endblock %}
+
+{% block content %}
+<section class="hero mb-3">
+  <div>
+    <span class="badge badge-approved">SpeakEase · Native Voice · Female TTS · Live Beep Alerts</span>
+    <h1>Your Voice, Your Way.</h1>
+    <p>
+      Speak in your native language (Telugu, Hindi, English &amp; more), tap expressive symbols,
+      hear every phrase in a natural female voice, and send an instant one-tap beep alert to your caregiver.
+    </p>
+    <div class="row">
+      {% if current_user and current_user.role == 'patient' %}
+        <a href="{{ url_for('communication_board') }}" class="btn btn-primary btn-lg">Open Communication Board</a>
+        <a href="{{ url_for('pain_map') }}" class="btn btn-outline btn-lg">Open Pain Body Map</a>
+      {% elif current_user and current_user.role == 'caregiver' %}
+        <a href="{{ url_for('caregiver_dashboard') }}" class="btn btn-primary btn-lg">Go to Caregiver Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('login', role='patient') }}" class="btn btn-primary btn-lg">Patient Sign In</a>
+        <a href="{{ url_for('login', role='caregiver') }}" class="btn btn-secondary btn-lg">Caregiver Sign In</a>
+        <a href="{{ url_for('communication_board') }}" class="btn btn-outline btn-lg">Try Board First</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="hero-visual" aria-label="Sample communication tiles">
+    <div class="hero-mini-grid">
+      <div class="hero-mini-tile">
+        {{ symbol_svg('water', 34) }}
+        <span>Water</span>
+      </div>
+      <div class="hero-mini-tile">
+        {{ symbol_svg('happy', 34) }}
+        <span>Feelings</span>
+      </div>
+      <div class="hero-mini-tile">
+        {{ symbol_svg('pain', 34) }}
+        <span>Pain Map</span>
+      </div>
+      <div class="hero-mini-tile" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text);">
+        {{ symbol_svg('emergency', 34) }}
+        <span>Emergency</span>
+      </div>
+    </div>
+    <p class="form-hint mt-2" style="text-align:center; margin-bottom:0;">
+      Speech plays <strong>only when you press Speak</strong>. Never automatic.
+    </p>
+  </div>
+</section>
+
+<section class="grid grid-2 mb-3">
+  <article class="card">
+    <div class="row mb-1">
+      {{ symbol_svg('heart', 26) }}
+      <h2 style="margin:0;">For Patients</h2>
+    </div>
+    <p class="page-subtitle mb-2">Simple large buttons, private saved phrases, and full control over what caregivers can see.</p>
+    <div class="row">
+      <a href="{{ url_for('register', role='patient') }}" class="btn btn-primary">Create Patient Account</a>
+      <a href="{{ url_for('login', role='patient') }}" class="btn btn-outline">Patient Login</a>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="row mb-1">
+      {{ symbol_svg('family', 26) }}
+      <h2 style="margin:0;">For Caregivers</h2>
+    </div>
+    <p class="page-subtitle mb-2">Connect using a patient's invitation code. Access is granted only after explicit patient approval.</p>
+    <div class="row">
+      <a href="{{ url_for('register', role='caregiver') }}" class="btn btn-secondary">Create Caregiver Account</a>
+      <a href="{{ url_for('login', role='caregiver') }}" class="btn btn-outline">Caregiver Login</a>
+    </div>
+  </article>
+</section>
+
+<section class="mb-3">
+  <h2 class="mb-2">Core Features Built for Accessibility</h2>
+  <div class="grid grid-3">
+    <article class="card-soft">
+      <div class="row mb-1">{{ symbol_svg('speaker', 24) }} <strong>Symbol-to-Speech Board</strong></div>
+      <p style="margin:0;">10 everyday categories with large symbol tiles, sentence builder, custom typing, Repeat, Stop, and speed control.</p>
+    </article>
+    <article class="card-soft">
+      <div class="row mb-1">{{ symbol_svg('stomach', 24) }} <strong>Pain Body Map</strong></div>
+      <p style="margin:0;">Interactive front &amp; back body map with 5 pain levels and sensations to generate a clear first-person sentence.</p>
+    </article>
+    <article class="card-soft">
+      <div class="row mb-1">{{ symbol_svg('lock', 24) }} <strong>Privacy &amp; Consent</strong></div>
+      <p style="margin:0;">Role-based backend checks ensure caregivers only see information and permissions explicitly approved by the patient.</p>
+    </article>
+    <article class="card-soft">
+      <div class="row mb-1">{{ symbol_svg('settings', 24) }} <strong>Custom Accessibility</strong></div>
+      <p style="margin:0;">Small/medium/large buttons, S–XL text, light/dark themes, Simple vs Standard mode, voice and language options.</p>
+    </article>
+    <article class="card-soft">
+      <div class="row mb-1">{{ symbol_svg('star', 24) }} <strong>Personal Vocabulary</strong></div>
+      <p style="margin:0;">Add familiar photos, custom categories, words, and favourite phrases stored in SQLite and synced locally.</p>
+    </article>
+    <article class="card-soft">
+      <div class="row mb-1">{{ symbol_svg('emergency', 24) }} <strong>Offline &amp; Emergency</strong></div>
+      <p style="margin:0;">Service Worker + LocalStorage keep essential phrases, emergency buttons, and basic message building ready offline.</p>
+    </article>
+  </div>
+</section>
+
+<section class="grid grid-2 mb-3">
+  <div class="card">
+    <h2 style="margin-top:0;">Works Offline vs. Needs Internet</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Feature</th><th>Offline</th><th>Online</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Core symbol board &amp; message builder</td><td>Yes (cached)</td><td>Yes</td></tr>
+          <tr><td>Previously saved phrases &amp; favourites</td><td>Yes (LocalStorage)</td><td>Yes</td></tr>
+          <tr><td>Emergency communication phrases</td><td>Yes (cached)</td><td>Yes</td></tr>
+          <tr><td>Browser Text-to-Speech (local voices)</td><td>Yes</td><td>Yes</td></tr>
+          <tr><td>Account login, caregiver approval &amp; sharing</td><td>No</td><td>Required</td></tr>
+          <tr><td>Saving new vocabulary / uploading photos to SQLite</td><td>No</td><td>Required</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row mb-1">
+      <h2 style="margin:0;">Demonstration Accounts</h2>
+      <span class="badge badge-demo">Prototype Only</span>
+    </div>
+    <p class="form-hint">
+      Change all demonstration passwords before any real-world deployment.
+    </p>
+    <div class="stack">
+      <div class="card-soft" style="padding:0.85rem;">
+        <strong>Patient (Maya Nair):</strong><br>
+        <code>maya.patient@saywell.demo</code> · <code>SayWellPatient!2026</code><br>
+        <span class="form-hint">Invite code: <code>SW-MAYA-2026</code> (has a pending request from Lina)</span>
+      </div>
+      <div class="card-soft" style="padding:0.85rem;">
+        <strong>Patient (Priya Menon):</strong><br>
+        <code>priya.patient@saywell.demo</code> · <code>SayWellPriya!2026</code><br>
+        <span class="form-hint">Invite code: <code>SW-PRIYA-2026</code> (unconnected for testing requests)</span>
+      </div>
+      <div class="card-soft" style="padding:0.85rem;">
+        <strong>Caregiver (Arjun Rao):</strong><br>
+        <code>arjun.caregiver@saywell.demo</code> · <code>SayWellCare!2026</code><br>
+        <span class="form-hint">Approved for Maya with vocabulary &amp; settings permissions</span>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

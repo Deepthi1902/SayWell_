@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SpeakEase logo">
+  <defs>
+    <linearGradient id="seGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e36498"/>
+      <stop offset="100%" stop-color="#8b55c9"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#seGrad)"/>
+  <path d="M15 22c0-4.4 3.6-8 8-8h18c4.4 0 8 3.6 8 8v12c0 4.4-3.6 8-8 8H30l-9 8v-8h2c-4.4 0-8-3.6-8-8V22z" fill="#ffffff"/>
+  <circle cx="26" cy="24" r="2.3" fill="#c9447b"/>
+  <circle cx="38" cy="24" r="2.3" fill="#7a54ba"/>
+  <path d="M25 30c2 2.4 4.5 3.6 7 3.6s5-1.2 7-3.6" fill="none" stroke="#d84f89" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

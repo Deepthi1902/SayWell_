@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Create Account ({{ role|title }}) – SayWell{% endblock %}
+
+{% block content %}
+<div style="max-width:560px; margin: 1rem auto;">
+  <div class="card">
+    <div class="role-tabs" role="tablist" aria-label="Choose account role">
+      <a class="role-tab {% if role == 'patient' %}active{% endif %}"
+         href="{{ url_for('register', role='patient') }}"
+         role="tab" aria-selected="{{ 'true' if role == 'patient' else 'false' }}">
+        Patient Account
+      </a>
+      <a class="role-tab {% if role == 'caregiver' %}active{% endif %}"
+         href="{{ url_for('register', role='caregiver') }}"
+         role="tab" aria-selected="{{ 'true' if role == 'caregiver' else 'false' }}">
+        Caregiver Account
+      </a>
+    </div>
+
+    <h1 style="margin:0 0 0.35rem; font-size:1.6rem;">
+      Register as a {{ 'Patient' if role == 'patient' else 'Caregiver' }}
+    </h1>
+    <p class="page-subtitle mb-2">
+      {% if role == 'patient' %}
+        You will receive a private invitation code to share only with caregivers you trust.
+      {% else %}
+        You will not see any patient data until a patient approves your invitation code request.
+      {% endif %}
+    </p>
+
+    <form method="post" action="{{ url_for('register', role=role) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="role" value="{{ role }}">
+
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input id="full_name" name="full_name" type="text" required minlength="2"
+               value="{{ full_name or '' }}" placeholder="Enter full name">
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required
+               value="{{ email or '' }}" placeholder="name@example.com">
+      </div>
+
+      <div class="form-group">
+        <label for="preferred_language">Preferred Speech Language</label>
+        <select id="preferred_language" name="preferred_language">
+          {% for code, label in languages %}
+            <option value="{{ code }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" required minlength="6"
+                 placeholder="At least 6 characters">
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Confirm Password</label>
+          <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required minlength="6"
+                 placeholder="Repeat password">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg">
+        Create {{ 'Patient' if role == 'patient' else 'Caregiver' }} Account
+      </button>
+    </form>
+
+    <p class="mt-2" style="text-align:center;">
+      Already registered?
+      <a href="{{ url_for('login', role=role) }}"><strong>Sign in here</strong></a>
+    </p>
+  </div>
+</div>
+{% endblock %}

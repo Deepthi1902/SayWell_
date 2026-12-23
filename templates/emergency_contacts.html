@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Emergency Contacts &amp; Escalation – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Emergency Contacts &amp; Escalation</h1>
+    <p class="page-subtitle">
+      {% if is_caregiver_mode and target_patient %}
+        Managing authorised emergency contacts for <strong>{{ target_patient.full_name }}</strong>.
+      {% else %}
+        Configure who receives your SOS alerts, in what priority order, and how quickly escalation occurs.
+      {% endif %}
+    </p>
+  </div>
+  {% if not is_caregiver_mode %}
+    <a href="{{ url_for('sos_page') }}" class="btn btn-danger">{{ symbol_svg('emergency', 18) }} Open SOS Page</a>
+  {% endif %}
+</div>
+
+{% if is_caregiver_mode and approved_patients %}
+  <div class="card-soft mb-2 row">
+    <strong>Switch Approved Patient:</strong>
+    {% for c in approved_patients %}
+      <a href="{{ url_for('emergency_contacts', patient_id=c.patient_id) }}"
+         class="btn btn-sm {% if target_patient and target_patient.id == c.patient_id %}btn-primary{% else %}btn-outline{% endif %}">
+        {{ c.patient_name }}
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if is_caregiver_mode and not target_patient %}
+  <div class="card">
+    <h2 style="margin-top:0;">Permission Required</h2>
+    <p class="page-subtitle">You need an approved caregiver connection with settings permission to manage a patient's emergency contacts.</p>
+  </div>
+{% else %}
+<div class="grid grid-2 mb-3">
+  <!-- Add Emergency Contact -->
+  <section class="card">
+    <h2 style="margin-top:0;">Add Emergency Contact</h2>
+    <form method="post" action="{{ url_for('emergency_contacts', patient_id=target_patient.id if is_caregiver_mode else None) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="add_contact">
+      {% if is_caregiver_mode and target_patient %}
+        <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+      {% endif %}
+
+      <div class="form-group">
+        <label for="ec-cg">Link to Approved SayWell Caregiver (Optional)</label>
+        <select id="ec-cg" name="caregiver_id">
+          <option value="">External phone contact (no SayWell login)</option>
+          {% for cg in approved_caregivers %}
+            <option value="{{ cg.caregiver_id }}" data-name="{{ cg.full_name }}">{{ cg.full_name }} ({{ cg.email }})</option>
+          {% endfor %}
+        </select>
+        <span class="form-hint">Only caregivers approved in <a href="{{ url_for('connections') }}">Connections</a> can receive in-app alerts.</span>
+      </div>
+
+      <div class="form-group">
+        <label for="ec-name">Contact Name</label>
+        <input id="ec-name" name="contact_name" type="text" required maxlength="80" placeholder="e.g., Arjun Rao">
+      </div>
+
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="ec-rel">Relationship</label>
+          <input id="ec-rel" name="relationship" type="text" maxlength="48" placeholder="e.g., Son, Nurse, Spouse">
+        </div>
+        <div class="form-group">
+          <label for="ec-phone">Phone Number</label>
+          <input id="ec-phone" name="phone" type="tel" maxlength="32" placeholder="+91 98000 00101">
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="ec-prio">Priority Order (1 = First)</label>
+          <input id="ec-prio" name="priority_order" type="number" min="1" max="20" value="{{ contacts|length + 1 }}">
+        </div>
+        <div class="form-group">
+          <label for="ec-tier">Role Tier</label>
+          <select id="ec-tier" name="role_tier">
+            <option value="primary">Primary Caregiver</option>
+            <option value="secondary" selected>Secondary Contact</option>
+            <option value="other">Additional Contact</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row mb-2">
+        <label class="check-label"><input type="checkbox" name="is_authorized" value="1" checked> Authorised to receive SOS alerts</label>
+        <label class="check-label"><input type="checkbox" name="notify_sms" value="1"> Request SMS (when provider configured)</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Add Emergency Contact</button>
+    </form>
+  </section>
+
+  <!-- Escalation Timeout & Channel Status -->
+  <section class="stack">
+    <div class="card">
+      <h2 style="margin-top:0;">Automatic Escalation Timeout</h2>
+      <p class="form-hint">
+        If the primary contact does not acknowledge within this time, SayWell automatically escalates to the next priority authorised contact.
+      </p>
+      <form method="post" action="{{ url_for('emergency_contacts', patient_id=target_patient.id if is_caregiver_mode else None) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="update_timeout">
+        {% if is_caregiver_mode and target_patient %}
+          <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+        {% endif %}
+        <div class="form-group">
+          <label for="sos-timeout">Escalation Timeout (seconds)</label>
+          <select id="sos-timeout" name="sos_timeout_seconds">
+            {% for secs, lbl in [(15, '15 seconds (fast demo test)'), (30, '30 seconds (default)'), (60, '1 minute'), (120, '2 minutes'), (300, '5 minutes'), (600, '10 minutes')] %}
+              <option value="{{ secs }}" {% if timeout_seconds == secs %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-secondary">Save Escalation Timeout</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Notification Channels Status</h3>
+      <ul style="margin:0; padding-left:1.2rem; font-size:0.94rem;">
+        <li><strong>In-app Caregiver Dashboard:</strong> Active (automatic polling every 4 seconds)</li>
+        <li><strong>Audible &amp; Visual Alerts:</strong> Active while caregiver dashboard is open</li>
+        <li><strong>Web Push / Browser Alerts:</strong> Opt-in per device{% if notif_config.web_push_vapid_configured %} (VAPID key configured){% endif %}</li>
+        <li><strong>Optional SMS Provider:</strong>
+          {% if notif_config.sms_configured %}
+            Configured (<code>{{ notif_config.sms_provider }}</code>)
+          {% else %}
+            Not configured (set <code>SAYWELL_SMS_PROVIDER</code> &amp; credentials in environment; never hardcoded)
+          {% endif %}
+        </li>
+        <li><strong>Emergency Services (112/108/911):</strong> <em>Never</em> contacted automatically — contact directly if urgent.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<!-- Existing Contacts List -->
+<section class="card mb-3">
+  <h2 style="margin-top:0;">Configured Emergency Contacts ({{ contacts|length }})</h2>
+  {% if contacts %}
+    <div class="stack">
+      {% for c in contacts %}
+        <article class="card-soft">
+          <div class="row-between mb-1">
+            <div>
+              <strong style="font-size:1.08rem;">Priority {{ c.priority_order }}: {{ c.contact_name }}</strong>
+              <span class="badge {% if c.role_tier == 'primary' %}badge-unresolved{% endif %}">{{ c.role_tier|title }}</span>
+              {% if c.caregiver_id %}
+                {% if c.is_verified_caregiver %}
+                  <span class="badge badge-approved">Verified Approved Caregiver</span>
+                {% else %}
+                  <span class="badge badge-rejected">Approval Revoked / Pending</span>
+                {% endif %}
+              {% else %}
+                <span class="badge">External Contact</span>
+              {% endif %}
+            </div>
+            <span class="badge {% if c.is_authorized %}badge-approved{% else %}badge-cancelled{% endif %}">
+              {{ 'Authorised' if c.is_authorized else 'Paused' }}
+            </span>
+          </div>
+          <div class="form-hint mb-1">
+            {{ c.relationship or 'Emergency Contact' }}
+            {% if c.phone %} · Phone: {{ c.phone }}{% endif %}
+            {% if c.notify_sms %} · SMS requested{% endif %}
+          </div>
+
+          <details>
+            <summary style="cursor:pointer; font-weight:700; color:var(--teal-primary);">Edit Contact</summary>
+            <form method="post" action="{{ url_for('emergency_contacts') }}" class="mt-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="action" value="update_contact">
+              <input type="hidden" name="contact_id" value="{{ c.contact_id }}">
+              {% if is_caregiver_mode and target_patient %}
+                <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+              {% endif %}
+              <div class="grid grid-2">
+                <div class="form-group"><label>Name</label><input name="contact_name" type="text" value="{{ c.contact_name }}" required></div>
+                <div class="form-group"><label>Relationship</label><input name="relationship" type="text" value="{{ c.relationship }}"></div>
+                <div class="form-group"><label>Phone</label><input name="phone" type="tel" value="{{ c.phone }}"></div>
+                <div class="form-group">
+                  <label>Linked Caregiver</label>
+                  <select name="caregiver_id">
+                    <option value="">External phone contact</option>
+                    {% for cg in approved_caregivers %}
+                      <option value="{{ cg.caregiver_id }}" {% if c.caregiver_id == cg.caregiver_id %}selected{% endif %}>{{ cg.full_name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-group"><label>Priority Order</label><input name="priority_order" type="number" min="1" max="20" value="{{ c.priority_order }}"></div>
+                <div class="form-group">
+                  <label>Role Tier</label>
+                  <select name="role_tier">
+                    <option value="primary" {% if c.role_tier == 'primary' %}selected{% endif %}>Primary</option>
+                    <option value="secondary" {% if c.role_tier == 'secondary' %}selected{% endif %}>Secondary</option>
+                    <option value="other" {% if c.role_tier == 'other' %}selected{% endif %}>Other</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row mb-1">
+                <label class="check-label"><input type="checkbox" name="is_authorized" value="1" {% if c.is_authorized %}checked{% endif %}> Authorised</label>
+                <label class="check-label"><input type="checkbox" name="notify_sms" value="1" {% if c.notify_sms %}checked{% endif %}> Request SMS</label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Save Contact</button>
+            </form>
+          </details>
+
+          <form method="post" action="{{ url_for('emergency_contacts') }}" class="mt-1" data-confirm="Remove this emergency contact?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="delete_contact">
+            <input type="hidden" name="contact_id" value="{{ c.contact_id }}">
+            {% if is_caregiver_mode and target_patient %}
+              <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+            {% endif %}
+            <button type="submit" class="btn btn-danger-outline btn-sm">Remove Contact</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="form-hint" style="margin:0;">No emergency contacts configured yet.</p>
+  {% endif %}
+</section>
+
+<!-- Security & Alert Audit Trail -->
+<section class="card">
+  <h2 style="margin-top:0;">SOS Audit Trail</h2>
+  {% if audit_entries %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Time (UTC)</th><th>Alert</th><th>Event</th><th>Actor</th><th>Details</th></tr>
+        </thead>
+        <tbody>
+          {% for log in audit_entries %}
+            <tr>
+              <td style="white-space:nowrap;">{{ log.created_at }}</td>
+              <td>{% if log.alert_id %}#{{ log.alert_id }}{% else %}—{% endif %}</td>
+              <td><code>{{ log.event_type }}</code></td>
+              <td>{{ log.actor_name or log.actor_role|title }}</td>
+              <td>{{ log.details }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="form-hint" style="margin:0;">No SOS events recorded yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const cgSel = document.getElementById("ec-cg");
+  const nameInput = document.getElementById("ec-name");
+  if (cgSel && nameInput) {
+    cgSel.addEventListener("change", () => {
+      const opt = cgSel.options[cgSel.selectedIndex];
+      const suggested = opt ? opt.getAttribute("data-name") : "";
+      if (suggested && !nameInput.value.trim()) {
+        nameInput.value = suggested;
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

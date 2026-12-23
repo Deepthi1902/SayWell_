@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Communication Board – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Symbol-to-Speech Communication Board</h1>
+    <p class="page-subtitle">
+      Select symbols to build a sentence, or type your own message. Press <strong>Speak Message</strong> when you are ready.
+    </p>
+  </div>
+  <div class="row">
+    <a href="{{ url_for('pain_map') }}" class="btn btn-soft">Pain Body Map</a>
+    {% if is_patient %}
+      <a href="{{ url_for('vocabulary') }}" class="btn btn-outline hide-in-simple">Manage Symbols</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Message Builder Area -->
+<section class="composer-card" aria-label="Message builder">
+  <div class="row-between mb-1">
+    <label for="message-input" class="form-label" style="margin:0;">Your Message</label>
+    <div class="row" style="gap:0.5rem;">
+      <span class="voice-badge-pill">{{ symbol_svg('speaker', 14) }} Natural Female Voice</span>
+      <span id="selection-count" class="badge">0 symbols selected</span>
+    </div>
+  </div>
+
+  <!-- Native Language Speech Recognition Panel (Telugu, Hindi, English & more) -->
+  <div class="voice-panel" data-voice-recognition data-target-input="message-input">
+    <div class="row-between" style="gap:0.75rem;">
+      <div class="row" style="gap:0.65rem; flex:1; min-width:220px;">
+        <button type="button" class="btn btn-mic" data-vr-mic aria-pressed="false">
+          {{ symbol_svg('mic', 22) }} <span data-vr-mic-label>Speak (Microphone)</span>
+        </button>
+        <div style="min-width:170px;">
+          <label for="vr-lang-board" class="sr-only">Speech recognition language</label>
+          <select id="vr-lang-board" data-vr-lang aria-label="Choose your spoken language">
+            {% for code, label in languages %}
+              <option value="{{ code }}" {% if user_settings.speech_lang == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <span class="vr-indicator" data-vr-indicator hidden><span class="vr-dot" aria-hidden="true"></span> Listening...</span>
+      </div>
+      <div class="row" style="gap:0.45rem;">
+        <button type="button" class="btn btn-soft btn-sm" data-vr-edit>Edit</button>
+        <button type="button" class="btn btn-primary btn-sm" data-vr-speak>{{ symbol_svg('speaker', 16) }} Speak Aloud</button>
+        <button type="button" class="btn btn-outline btn-sm" data-vr-repeat>{{ symbol_svg('repeat', 16) }} Repeat</button>
+      </div>
+    </div>
+    <div class="vr-status" data-vr-status hidden role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="selected-chips" class="composer-chips" aria-label="Selected symbols"></div>
+
+  <textarea id="message-input" class="composer-input" rows="2"
+            placeholder="Tap symbols below (e.g., Water + Please) or type a custom message here..."></textarea>
+
+  <div class="row">
+    <button type="button" id="btn-speak" class="btn btn-primary btn-lg">{{ symbol_svg('speaker', 20) }} Speak Message</button>
+    <button type="button" id="btn-repeat" class="btn btn-soft">{{ symbol_svg('repeat', 18) }} Repeat</button>
+    <button type="button" id="btn-stop" class="btn btn-outline">{{ symbol_svg('stop', 18) }} Stop</button>
+    <button type="button" id="btn-remove-last" class="btn btn-outline">Remove Last</button>
+    <button type="button" id="btn-clear" class="btn btn-outline">Clear Message</button>
+    {% if is_patient %}
+      <button type="button" id="btn-save-phrase" class="btn btn-secondary">{{ symbol_svg('star', 18) }} Save Favourite</button>
+      <button type="button" id="btn-share-msg" class="btn btn-soft hide-in-simple">Share with Caregiver</button>
+    {% endif %}
+  </div>
+
+  <div class="row mt-2 hide-in-simple" style="gap:1.2rem;">
+    <div style="min-width:190px;">
+      <label for="board-speed" class="form-hint" style="display:block; font-weight:700;">
+        Speech Speed: <span id="board-speed-val">{{ '%.1f'|format(user_settings.speech_rate) }}x</span>
+      </label>
+      <input id="board-speed" type="range" min="0.5" max="1.5" step="0.1" value="{{ user_settings.speech_rate }}">
+    </div>
+    <button type="button" id="btn-combine-mode" class="btn btn-outline btn-sm" aria-pressed="false">
+      Add to Sentence: OFF (Replace Mode)
+    </button>
+    <button type="button" id="btn-add-custom" class="btn btn-outline btn-sm">Add Typed Phrase to Builder</button>
+  </div>
+</section>
+
+<!-- Category Filters -->
+<div class="row-between mb-1" style="gap:0.75rem;">
+  <div class="category-bar" role="tablist" aria-label="Symbol categories" style="margin-bottom:0;">
+    <button type="button" class="cat-btn {% if active_cat == 'all' %}active{% endif %}" data-cat="all">All Symbols</button>
+    <button type="button" class="cat-btn" data-cat="favourites">{{ symbol_svg('star', 16) }} Favourites</button>
+    {% for cat in categories %}
+      <button type="button"
+              class="cat-btn {% if cat.is_emergency %}cat-emergency{% endif %} {% if active_cat == cat.slug %}active{% endif %}"
+              data-cat="{{ cat.slug }}">
+        {{ symbol_svg(cat.icon, 16) }} {{ cat.name }}
+      </button>
+    {% endfor %}
+  </div>
+
+  <div class="hide-in-simple" style="min-width:210px;">
+    <label for="symbol-search" class="sr-only">Search symbols</label>
+    <input id="symbol-search" type="search" placeholder="Search symbols...">
+  </div>
+</div>
+
+<!-- Symbol Grid -->
+<div id="symbol-grid" class="symbol-grid mb-3" aria-label="Communication symbols">
+  {% for item in vocabulary %}
+    <button type="button"
+            class="symbol-tile {% if item.is_emergency %}is-emergency{% endif %}"
+            style="--tile-accent: {{ item.category_color }};"
+            data-id="{{ item.id }}"
+            data-label="{{ item.label }}"
+            data-spoken="{{ item.spoken_text }}"
+            data-cat="{{ item.category_slug }}"
+            data-fav="{{ '1' if item.is_favourite else '0' }}">
+      <span class="symbol-visual">
+        {% if item.image_path %}
+          <img src="{{ item.image_path }}" alt="">
+        {% else %}
+          {{ symbol_svg(item.symbol_icon) }}
+        {% endif %}
+      </span>
+      <span class="symbol-label">{{ item.label }}</span>
+      <span class="symbol-sub hide-in-simple">{{ item.category_name }}</span>
+    </button>
+  {% endfor %}
+</div>
+
+{% if favourites %}
+<section class="card hide-in-simple">
+  <h2 style="margin-top:0;">Quick Saved Favourites</h2>
+  <div class="row">
+    {% for p in favourites %}
+      <button type="button" class="btn btn-soft" data-add-saved="{{ p.phrase_text }}">
+        {{ symbol_svg('star', 16) }} {{ p.label or p.phrase_text }}
+      </button>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const input = document.getElementById("message-input");
+  const chipsEl = document.getElementById("selected-chips");
+  const countEl = document.getElementById("selection-count");
+  const speedSlider = document.getElementById("board-speed");
+  const speedVal = document.getElementById("board-speed-val");
+  const searchInput = document.getElementById("symbol-search");
+  const tiles = Array.from(document.querySelectorAll("#symbol-grid .symbol-tile"));
+  const catButtons = Array.from(document.querySelectorAll(".category-bar .cat-btn"));
+
+  let selected = []; // [{label, spoken}]
+  let combineMode = false; // Default FALSE: every picture click replaces previous sentence completely
+  let activeCat = {{ active_cat | tojson }};
+  const combineBtn = document.getElementById("btn-combine-mode");
+  const vrLangSel = document.getElementById("vr-lang-board");
+
+  // Smart sentence combining rules (used ONLY when Add to Sentence mode is turned ON)
+  function buildSentence(items) {
+    if (!items.length) return "";
+    const labels = items.map((i) => i.label.toLowerCase());
+    if (items.length === 2 && labels.includes("please")) {
+      const other = items.find((i) => i.label.toLowerCase() !== "please");
+      if (other) {
+        let base = other.spoken.replace(/[.!?]+$/, "");
+        if (!/please/i.test(base)) {
+          base = base.replace(/\.$/, "") + ", please.";
+        } else {
+          base += ".";
+        }
+        return base;
+      }
+    }
+    return items.map((i) => i.spoken.trim()).filter(Boolean).join(" ");
+  }
+
+  function renderSelections() {
+    chipsEl.innerHTML = "";
+    selected.forEach((item, idx) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      const txt = document.createElement("span");
+      txt.textContent = item.label;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.setAttribute("aria-label", "Remove " + item.label);
+      rm.textContent = "×";
+      rm.addEventListener("click", () => {
+        selected.splice(idx, 1);
+        input.value = buildSentence(selected);
+        renderSelections();
+      });
+      chip.appendChild(txt);
+      chip.appendChild(rm);
+      chipsEl.appendChild(chip);
+    });
+    countEl.textContent = `${selected.length} symbol${selected.length === 1 ? "" : "s"} selected`;
+  }
+
+  function selectPicture(label, spoken) {
+    if (combineMode) {
+      // Explicit "Add to Sentence" mode: intentionally append
+      selected.push({ label, spoken });
+      input.value = buildSentence(selected);
+      window.SayWell.announce(`Added ${label} to sentence.`);
+    } else {
+      // Default mode: completely REPLACE any previous picture-generated sentence
+      selected = [{ label, spoken }];
+      input.value = spoken.trim();
+      window.SayWell.announce(`${label}: ${spoken}`);
+    }
+    renderSelections();
+  }
+
+  if (combineBtn) {
+    combineBtn.addEventListener("click", () => {
+      combineMode = !combineMode;
+      combineBtn.setAttribute("aria-pressed", String(combineMode));
+      combineBtn.classList.toggle("btn-secondary", combineMode);
+      combineBtn.classList.toggle("btn-outline", !combineMode);
+      combineBtn.textContent = combineMode
+        ? "Add to Sentence: ON (Combine Mode)"
+        : "Add to Sentence: OFF (Replace Mode)";
+      window.SayWell.toast(
+        combineMode
+          ? "Add to Sentence ON: selecting pictures will combine them."
+          : "Replace Mode ON: selecting a picture replaces the previous sentence."
+      );
+    });
+  }
+
+  // Keep symbol chips cleared when speech recognition writes directly into the typing board
+  input.addEventListener("saywell:speech-recognized", () => {
+    selected = [];
+    renderSelections();
+  });
+
+  function filterTiles() {
+    const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+    tiles.forEach((tile) => {
+      const cat = tile.getAttribute("data-cat");
+      const fav = tile.getAttribute("data-fav") === "1";
+      const text = (tile.getAttribute("data-label") + " " + tile.getAttribute("data-spoken")).toLowerCase();
+      const catMatch = activeCat === "all" || (activeCat === "favourites" ? fav : cat === activeCat);
+      const searchMatch = !query || text.includes(query);
+      tile.hidden = !(catMatch && searchMatch);
+    });
+  }
+
+  tiles.forEach((tile) => {
+    tile.addEventListener("click", () => {
+      selectPicture(tile.getAttribute("data-label"), tile.getAttribute("data-spoken"));
+    });
+  });
+
+  document.querySelectorAll("[data-add-saved]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectPicture("Saved", btn.getAttribute("data-add-saved"));
+    });
+  });
+
+  catButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCat = btn.getAttribute("data-cat");
+      catButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      filterTiles();
+    });
+  });
+
+  if (searchInput) searchInput.addEventListener("input", filterTiles);
+
+  if (speedSlider) {
+    speedSlider.addEventListener("input", () => {
+      const val = parseFloat(speedSlider.value);
+      speedVal.textContent = val.toFixed(1) + "x";
+      if (window.SayWell) {
+        window.SAYWELL_SETTINGS = Object.assign({}, window.SAYWELL_SETTINGS || {}, { speech_rate: val });
+      }
+    });
+  }
+
+  const addCustomBtn = document.getElementById("btn-add-custom");
+  if (addCustomBtn) {
+    addCustomBtn.addEventListener("click", () => {
+      const val = input.value.trim();
+      if (!val) return;
+      selected.push({ label: val.slice(0, 18), spoken: val });
+      renderSelections();
+      window.SayWell.toast("Custom text added to builder.");
+    });
+  }
+
+  document.getElementById("btn-speak").addEventListener("click", () => {
+    const rate = speedSlider ? parseFloat(speedSlider.value) : undefined;
+    const lang = vrLangSel ? vrLangSel.value : undefined;
+    const opts = {};
+    if (rate) opts.rate = rate;
+    if (lang) opts.lang = lang;
+    window.SayWellSpeech.speak(input.value, opts);
+  });
+  document.getElementById("btn-repeat").addEventListener("click", () => window.SayWellSpeech.repeat());
+  document.getElementById("btn-stop").addEventListener("click", () => window.SayWellSpeech.stop());
+  document.getElementById("btn-remove-last").addEventListener("click", () => {
+    if (selected.length) {
+      selected.pop();
+      input.value = buildSentence(selected);
+      renderSelections();
+    } else {
+      const parts = input.value.trim().split(/\s+/);
+      parts.pop();
+      input.value = parts.join(" ");
+    }
+  });
+  document.getElementById("btn-clear").addEventListener("click", () => {
+    selected = [];
+    input.value = "";
+    renderSelections();
+    window.SayWellSpeech.stop();
+  });
+
+  const saveBtn = document.getElementById("btn-save-phrase");
+  if (saveBtn) {
+    saveBtn.addEventListener("click", async () => {
+      const text = input.value.trim();
+      if (!text) return window.SayWell.toast("Build or type a message first.");
+      try {
+        await window.SayWell.postJson("/api/phrases", {
+          phrase_text: text,
+          label: selected[0] ? selected.map((s) => s.label).slice(0, 2).join(" + ") : text.slice(0, 32),
+          category_label: "Board",
+          is_favourite: true,
+          source: "board",
+        });
+        window.SayWell.toast("Saved to your favourite phrases.");
+        if (window.SayWellOffline) window.SayWellOffline.syncBundle();
+      } catch (err) {
+        window.SayWell.toast(err.message);
+      }
+    });
+  }
+
+  const shareBtn = document.getElementById("btn-share-msg");
+  if (shareBtn) {
+    shareBtn.addEventListener("click", async () => {
+      const text = input.value.trim();
+      if (!text) return window.SayWell.toast("Build or type a message first.");
+      try {
+        await window.SayWell.postJson("/api/share-message", {
+          message_text: text,
+          message_type: "board",
+        });
+        window.SayWell.toast("Shared with your approved caregivers.");
+      } catch (err) {
+        window.SayWell.toast(err.message);
+      }
+    });
+  }
+
+  filterTiles();
+});
+</script>
+{% endblock %}

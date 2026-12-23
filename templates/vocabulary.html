@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Custom Vocabulary – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Personalised Vocabulary</h1>
+    <p class="page-subtitle">
+      {% if is_caregiver_mode and target_patient %}
+        Managing permitted vocabulary for <strong>{{ target_patient.full_name }}</strong>.
+      {% else %}
+        Add custom words, phrases, categories, and familiar photos to make your board yours.
+      {% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('communication_board') }}" class="btn btn-primary">Open Board</a>
+</div>
+
+{% if is_caregiver_mode and approved_patients %}
+  <div class="card-soft mb-2 row">
+    <strong>Switch Approved Patient:</strong>
+    {% for c in approved_patients %}
+      <a href="{{ url_for('vocabulary', patient_id=c.patient_id) }}"
+         class="btn btn-sm {% if target_patient and target_patient.id == c.patient_id %}btn-primary{% else %}btn-outline{% endif %}">
+        {{ c.patient_name }}
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if is_caregiver_mode and not target_patient %}
+  <div class="card">
+    <h2 style="margin-top:0;">No Approved Patients with Vocabulary Permission</h2>
+    <p class="page-subtitle mb-2">Ask a patient to approve your connection request and grant vocabulary permission.</p>
+    <a href="{{ url_for('caregiver_dashboard') }}" class="btn btn-primary">Go to Caregiver Dashboard</a>
+  </div>
+{% else %}
+<div class="grid grid-2 mb-3">
+  <!-- Add Custom Vocabulary -->
+  <section class="card">
+    <h2 style="margin-top:0;">Add Custom Word or Symbol</h2>
+    <form method="post" action="{{ url_for('vocabulary', patient_id=target_patient.id if is_caregiver_mode else None) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="add_vocab">
+      {% if is_caregiver_mode and target_patient %}
+        <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+      {% endif %}
+
+      <div class="form-group">
+        <label for="v-label">Button Label</label>
+        <input id="v-label" name="label" type="text" required maxlength="40" placeholder="e.g., Herbal Tea">
+      </div>
+
+      <div class="form-group">
+        <label for="v-spoken">Spoken Sentence</label>
+        <input id="v-spoken" name="spoken_text" type="text" required maxlength="240" placeholder="e.g., I would like herbal tea, please.">
+      </div>
+
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="v-cat">Category</label>
+          <select id="v-cat" name="category_id" required>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="v-icon">Symbol Icon</label>
+          <select id="v-icon" name="symbol_icon">
+            {% for icon in symbol_icons %}
+              <option value="{{ icon }}">{{ icon|title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="v-image">Upload Familiar Photo (Optional, PNG/JPG/WEBP, max 3 MB)</label>
+        <input id="v-image" name="image" type="file" accept=".png,.jpg,.jpeg,.webp,.gif">
+      </div>
+
+      <div class="row mb-2">
+        <label class="check-label"><input type="checkbox" name="is_favourite" value="1"> Pin as Favourite</label>
+        <label class="check-label"><input type="checkbox" name="is_emergency" value="1"> Show on Emergency Board</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Add to Communication Board</button>
+    </form>
+  </section>
+
+  <!-- Add Custom Category -->
+  <section class="stack">
+    <div class="card">
+      <h2 style="margin-top:0;">Add Custom Category</h2>
+      <form method="post" action="{{ url_for('vocabulary', patient_id=target_patient.id if is_caregiver_mode else None) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="add_category">
+        {% if is_caregiver_mode and target_patient %}
+          <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+        {% endif %}
+
+        <div class="form-group">
+          <label for="c-name">Category Name</label>
+          <input id="c-name" name="name" type="text" required maxlength="40" placeholder="e.g., Hobbies or Therapy">
+        </div>
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label for="c-icon">Icon</label>
+            <select id="c-icon" name="icon">
+              {% for icon in symbol_icons %}
+                <option value="{{ icon }}">{{ icon|title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="c-color">Accent Color</label>
+            <input id="c-color" name="color" type="color" value="#1d7d7a">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary btn-block">Add Category</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Custom Categories ({{ custom_categories|length }})</h3>
+      {% if custom_categories %}
+        <div class="stack" style="gap:0.5rem;">
+          {% for cat in custom_categories %}
+            <div class="card-soft row-between" style="padding:0.6rem 0.85rem;">
+              <span class="row">{{ symbol_svg(cat.icon, 20) }} <strong>{{ cat.name }}</strong></span>
+              <form method="post" action="{{ url_for('vocabulary') }}" data-confirm="Delete this category and any custom words inside it?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="delete_category">
+                <input type="hidden" name="category_id" value="{{ cat.id }}">
+                {% if is_caregiver_mode and target_patient %}
+                  <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+                {% endif %}
+                <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="form-hint" style="margin:0;">All 10 default categories are always protected. Custom categories you add will appear here.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<!-- Manage Custom Vocabulary Items -->
+<section class="card">
+  <div class="row-between mb-2">
+    <h2 style="margin:0;">Your Custom Vocabulary ({{ custom_vocab|length }})</h2>
+    <span class="badge">{{ all_vocab_count }} total symbols on board</span>
+  </div>
+  {% if custom_vocab %}
+    <div class="grid grid-2">
+      {% for item in custom_vocab %}
+        <article class="card-soft">
+          <div class="row-between mb-1">
+            <div class="row">
+              {% if item.image_path %}
+                <img src="{{ item.image_path }}" alt="" style="width:42px; height:42px; border-radius:8px; object-fit:cover;">
+              {% else %}
+                {{ symbol_svg(item.symbol_icon, 28) }}
+              {% endif %}
+              <div>
+                <strong>{{ item.label }}</strong>
+                <div class="form-hint">{{ item.category_name }}</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" data-speak="{{ item.spoken_text }}">Speak</button>
+          </div>
+          <p style="margin:0.4rem 0 0.75rem;">{{ item.spoken_text }}</p>
+
+          <details>
+            <summary style="cursor:pointer; font-weight:700; color:var(--teal-primary);">Edit Item</summary>
+            <form method="post" action="{{ url_for('vocabulary') }}" enctype="multipart/form-data" class="mt-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="action" value="edit_vocab">
+              <input type="hidden" name="vocab_id" value="{{ item.id }}">
+              {% if is_caregiver_mode and target_patient %}
+                <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+              {% endif %}
+              <div class="form-group">
+                <label>Label</label>
+                <input name="label" type="text" value="{{ item.label }}" required>
+              </div>
+              <div class="form-group">
+                <label>Spoken Text</label>
+                <input name="spoken_text" type="text" value="{{ item.spoken_text }}" required>
+              </div>
+              <div class="grid grid-2">
+                <div class="form-group">
+                  <label>Category</label>
+                  <select name="category_id">
+                    {% for cat in categories %}
+                      <option value="{{ cat.id }}" {% if cat.id == item.category_id %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Icon</label>
+                  <select name="symbol_icon">
+                    {% for icon in symbol_icons %}
+                      <option value="{{ icon }}" {% if icon == item.symbol_icon %}selected{% endif %}>{{ icon|title }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Replace Photo (Optional)</label>
+                <input name="image" type="file" accept=".png,.jpg,.jpeg,.webp,.gif">
+              </div>
+              <div class="row mb-1">
+                <label class="check-label"><input type="checkbox" name="is_favourite" value="1" {% if item.is_favourite %}checked{% endif %}> Favourite</label>
+                <label class="check-label"><input type="checkbox" name="is_emergency" value="1" {% if item.is_emergency %}checked{% endif %}> Emergency</label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+            </form>
+          </details>
+
+          <form method="post" action="{{ url_for('vocabulary') }}" class="mt-1" data-confirm="Delete this custom vocabulary item?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="delete_vocab">
+            <input type="hidden" name="vocab_id" value="{{ item.id }}">
+            {% if is_caregiver_mode and target_patient %}
+              <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+            {% endif %}
+            <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="form-hint" style="margin:0;">No custom words added yet. Use the form above to add familiar phrases or photos.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

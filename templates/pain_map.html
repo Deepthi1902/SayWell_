@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Pain Communication Body Map – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Pain Communication Body Map</h1>
+    <p class="page-subtitle">
+      Select where you feel discomfort, choose a pain level and sensation, and speak a clear first-person sentence.
+    </p>
+  </div>
+  <span class="badge badge-info" style="background:var(--info-bg); border-color:var(--info-border); color:var(--info-text);">
+    Communication only · Not medical diagnosis
+  </span>
+</div>
+
+<div class="alert alert-info mb-2" role="note">
+  {{ symbol_svg('alert', 20) }}
+  <span><strong>Important:</strong> This tool only helps you communicate how you feel. It does not diagnose illnesses or suggest medical treatment.</span>
+</div>
+
+<div class="pain-layout">
+  <!-- Interactive Front & Back Body Map -->
+  <section class="card" aria-label="Interactive human body map">
+    <h2 style="margin-top:0;">1. Select Body Area</h2>
+    <div class="body-map-views mb-2">
+      <div class="body-svg-card">
+        <h3>Front View</h3>
+        <svg class="body-map-svg" viewBox="0 0 220 410" role="group" aria-label="Front body areas">
+          <ellipse class="body-part" data-area="head" cx="110" cy="48" rx="28" ry="32" role="button" tabindex="0" aria-label="Head"/>
+          <rect class="body-silhouette" x="96" y="78" width="28" height="18" rx="6"/>
+          <path class="body-part" data-area="chest" d="M68 98 h84 a14 14 0 0 1 14 14 v60 h-112 v-60 a14 14 0 0 1 14-14z" role="button" tabindex="0" aria-label="Chest"/>
+          <rect class="body-part" data-area="stomach" x="56" y="175" width="108" height="66" rx="14" role="button" tabindex="0" aria-label="Stomach"/>
+          <rect class="body-part" data-area="arms" x="24" y="102" width="28" height="116" rx="14" role="button" tabindex="0" aria-label="Left arm"/>
+          <rect class="body-part" data-area="arms" x="168" y="102" width="28" height="116" rx="14" role="button" tabindex="0" aria-label="Right arm"/>
+          <ellipse class="body-part" data-area="hands" cx="38" cy="238" rx="15" ry="19" role="button" tabindex="0" aria-label="Left hand"/>
+          <ellipse class="body-part" data-area="hands" cx="182" cy="238" rx="15" ry="19" role="button" tabindex="0" aria-label="Right hand"/>
+          <rect class="body-part" data-area="legs" x="64" y="248" width="38" height="116" rx="16" role="button" tabindex="0" aria-label="Left leg"/>
+          <rect class="body-part" data-area="legs" x="118" y="248" width="38" height="116" rx="16" role="button" tabindex="0" aria-label="Right leg"/>
+          <ellipse class="body-part" data-area="feet" cx="80" cy="382" rx="22" ry="13" role="button" tabindex="0" aria-label="Left foot"/>
+          <ellipse class="body-part" data-area="feet" cx="140" cy="382" rx="22" ry="13" role="button" tabindex="0" aria-label="Right foot"/>
+          <text x="110" y="53" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" pointer-events="none">Head</text>
+          <text x="110" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" pointer-events="none">Chest</text>
+          <text x="110" y="213" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" pointer-events="none">Stomach</text>
+        </svg>
+      </div>
+
+      <div class="body-svg-card">
+        <h3>Back View</h3>
+        <svg class="body-map-svg" viewBox="0 0 220 410" role="group" aria-label="Back body areas">
+          <ellipse class="body-part" data-area="head" cx="110" cy="48" rx="28" ry="32" role="button" tabindex="0" aria-label="Back of head"/>
+          <rect class="body-silhouette" x="96" y="78" width="28" height="18" rx="6"/>
+          <path class="body-part" data-area="back" d="M62 98 h96 a14 14 0 0 1 14 14 v118 a14 14 0 0 1-14 14 h-96 a14 14 0 0 1-14-14 v-118 a14 14 0 0 1 14-14z" role="button" tabindex="0" aria-label="Back"/>
+          <rect class="body-part" data-area="arms" x="22" y="102" width="26" height="116" rx="13" role="button" tabindex="0" aria-label="Back left arm"/>
+          <rect class="body-part" data-area="arms" x="172" y="102" width="26" height="116" rx="13" role="button" tabindex="0" aria-label="Back right arm"/>
+          <ellipse class="body-part" data-area="hands" cx="35" cy="238" rx="14" ry="19" role="button" tabindex="0" aria-label="Back left hand"/>
+          <ellipse class="body-part" data-area="hands" cx="185" cy="238" rx="14" ry="19" role="button" tabindex="0" aria-label="Back right hand"/>
+          <rect class="body-part" data-area="legs" x="64" y="250" width="38" height="114" rx="16" role="button" tabindex="0" aria-label="Back left leg"/>
+          <rect class="body-part" data-area="legs" x="118" y="250" width="38" height="114" rx="16" role="button" tabindex="0" aria-label="Back right leg"/>
+          <ellipse class="body-part" data-area="feet" cx="80" cy="382" rx="22" ry="13" role="button" tabindex="0" aria-label="Back left foot"/>
+          <ellipse class="body-part" data-area="feet" cx="140" cy="382" rx="22" ry="13" role="button" tabindex="0" aria-label="Back right foot"/>
+          <text x="110" y="172" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" pointer-events="none">Back</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="area-pills" aria-label="Body area buttons">
+      {% for key, label in pain_areas.items() %}
+        <button type="button" class="choice-btn" data-area-btn="{{ key }}">{{ label|title }}</button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Level, Sensation & Generated Sentence -->
+  <section class="stack">
+    <div class="card">
+      <h2 style="margin-top:0;">2. Choose Pain Level (1 to 5)</h2>
+      <div class="pain-level-grid" role="group" aria-label="Pain level">
+        <button type="button" class="pain-level-btn" data-level="1">
+          <span class="lvl-num">1</span>
+          <span>No pain</span>
+        </button>
+        <button type="button" class="pain-level-btn" data-level="2">
+          <span class="lvl-num">2</span>
+          <span>Mild pain</span>
+        </button>
+        <button type="button" class="pain-level-btn" data-level="3">
+          <span class="lvl-num">3</span>
+          <span>Moderate pain</span>
+        </button>
+        <button type="button" class="pain-level-btn" data-level="4">
+          <span class="lvl-num">4</span>
+          <span>Severe pain</span>
+        </button>
+        <button type="button" class="pain-level-btn" data-level="5">
+          <span class="lvl-num">5</span>
+          <span>Very severe</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;">3. Sensation (Optional)</h2>
+      <div class="area-pills" role="group" aria-label="Pain sensation">
+        <button type="button" class="choice-btn selected" data-sensation="none">Not specified</button>
+        <button type="button" class="choice-btn" data-sensation="burning">Burning</button>
+        <button type="button" class="choice-btn" data-sensation="sharp">Sharp</button>
+        <button type="button" class="choice-btn" data-sensation="dull">Dull</button>
+        <button type="button" class="choice-btn" data-sensation="throbbing">Throbbing</button>
+        <button type="button" class="choice-btn" data-sensation="other">Other</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;">4. Generated Message</h2>
+      <div id="pain-sentence" class="generated-output mb-2" aria-live="polite">
+        My stomach hurts a lot.
+      </div>
+      <div class="row">
+        <button type="button" id="pain-speak" class="btn btn-primary btn-lg">{{ symbol_svg('speaker', 20) }} Speak Message</button>
+        <button type="button" id="pain-repeat" class="btn btn-soft">Repeat</button>
+        <button type="button" id="pain-stop" class="btn btn-outline">Stop</button>
+      </div>
+      {% if is_patient %}
+        <div class="row mt-2">
+          <button type="button" id="pain-save" class="btn btn-secondary">Save Report</button>
+          <button type="button" id="pain-share" class="btn btn-outline">Save &amp; Share with Caregiver</button>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{% if recent_reports %}
+<section class="card mt-3 hide-in-simple">
+  <h2 style="margin-top:0;">Recent Reported Pain Messages</h2>
+  <div class="stack" style="gap:0.6rem;">
+    {% for r in recent_reports %}
+      <div class="card-soft row-between" style="padding:0.75rem 0.95rem;">
+        <div>
+          <strong>{{ r.generated_message }}</strong>
+          <div class="form-hint">
+            Area: {{ r.body_area|title }} · Level {{ r.pain_level }} ({{ r.pain_level_label }})
+            {% if r.is_shared %} · <span class="badge badge-approved">Shared</span>{% else %} · <span class="badge">Private</span>{% endif %}
+          </div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" data-speak="{{ r.generated_message }}">Speak</button>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  let state = {
+    area: "stomach",
+    level: 4,
+    sensation: "none",
+  };
+
+  const outEl = document.getElementById("pain-sentence");
+  const svgParts = Array.from(document.querySelectorAll(".body-part"));
+  const areaBtns = Array.from(document.querySelectorAll("[data-area-btn]"));
+  const levelBtns = Array.from(document.querySelectorAll("[data-level]"));
+  const sensBtns = Array.from(document.querySelectorAll("[data-sensation]"));
+
+  function generateLocalSentence() {
+    const plural = ["arms", "hands", "legs", "feet"].includes(state.area);
+    const verb = plural ? "feel" : "feels";
+    if (state.level === 1) {
+      return `My ${state.area} ${verb} comfortable, with no pain.`;
+    }
+    const map = {
+      2: plural ? "hurt a little" : "hurts a little",
+      3: plural ? "hurt moderately" : "hurts moderately",
+      4: plural ? "hurt a lot" : "hurts a lot",
+      5: plural ? "hurt very badly right now" : "hurts very badly right now",
+    };
+    if (state.sensation === "other") {
+      return `My ${state.area} ${map[state.level]}. It has another type of discomfort.`;
+    }
+    if (state.sensation && state.sensation !== "none") {
+      return `My ${state.area} ${map[state.level]}, with a ${state.sensation} feeling.`;
+    }
+    return `My ${state.area} ${map[state.level]}.`;
+  }
+
+  function render() {
+    svgParts.forEach((p) => p.classList.toggle("selected", p.getAttribute("data-area") === state.area));
+    areaBtns.forEach((b) => b.classList.toggle("selected", b.getAttribute("data-area-btn") === state.area));
+    levelBtns.forEach((b) => b.classList.toggle("selected", Number(b.getAttribute("data-level")) === state.level));
+    sensBtns.forEach((b) => b.classList.toggle("selected", b.getAttribute("data-sensation") === state.sensation));
+    outEl.textContent = generateLocalSentence();
+  }
+
+  svgParts.forEach((part) => {
+    const select = () => {
+      state.area = part.getAttribute("data-area");
+      render();
+      window.SayWell.announce(`Selected ${state.area}.`);
+    };
+    part.addEventListener("click", select);
+    part.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        select();
+      }
+    });
+  });
+
+  areaBtns.forEach((btn) => btn.addEventListener("click", () => { state.area = btn.getAttribute("data-area-btn"); render(); }));
+  levelBtns.forEach((btn) => btn.addEventListener("click", () => { state.level = Number(btn.getAttribute("data-level")); render(); }));
+  sensBtns.forEach((btn) => btn.addEventListener("click", () => { state.sensation = btn.getAttribute("data-sensation"); render(); }));
+
+  document.getElementById("pain-speak").addEventListener("click", () => window.SayWellSpeech.speak(outEl.textContent));
+  document.getElementById("pain-repeat").addEventListener("click", () => window.SayWellSpeech.repeat());
+  document.getElementById("pain-stop").addEventListener("click", () => window.SayWellSpeech.stop());
+
+  async function submitReport(share) {
+    try {
+      const data = await window.SayWell.postJson("/api/pain-report", {
+        body_area: state.area,
+        pain_level: state.level,
+        sensation: state.sensation,
+        share_with_caregiver: share,
+        save_report: true,
+      });
+      outEl.textContent = data.generated_message;
+      window.SayWell.toast(share ? "Pain message saved and shared with approved caregivers." : "Pain message saved privately.");
+    } catch (err) {
+      window.SayWell.toast(err.message);
+    }
+  }
+
+  const saveBtn = document.getElementById("pain-save");
+  const shareBtn = document.getElementById("pain-share");
+  if (saveBtn) saveBtn.addEventListener("click", () => submitReport(false));
+  if (shareBtn) shareBtn.addEventListener("click", () => submitReport(true));
+
+  render();
+});
+</script>
+{% endblock %}

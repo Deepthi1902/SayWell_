@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Accessibility Settings – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Accessibility Settings</h1>
+    <p class="page-subtitle">
+      {% if is_caregiver_mode and target_patient %}
+        Adjusting accessibility preferences for <strong>{{ target_patient.full_name }}</strong> (with permission).
+      {% else %}
+        Personalise button sizes, text size, contrast theme, interaction mode, and voice pacing.
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+{% if is_caregiver_mode and approved_patients %}
+  <div class="card-soft mb-2 row">
+    <strong>Choose Account to Adjust:</strong>
+    <a href="{{ url_for('settings') }}"
+       class="btn btn-sm {% if not target_patient %}btn-primary{% else %}btn-outline{% endif %}">
+      My Caregiver Settings
+    </a>
+    {% for c in approved_patients %}
+      <a href="{{ url_for('settings', patient_id=c.patient_id) }}"
+         class="btn btn-sm {% if target_patient and target_patient.id == c.patient_id %}btn-primary{% else %}btn-outline{% endif %}">
+        {{ c.patient_name }}
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<form method="post" action="{{ url_for('settings', patient_id=target_patient.id if is_caregiver_mode and target_patient else None) }}" id="settings-form" class="grid grid-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if is_caregiver_mode and target_patient %}
+    <input type="hidden" name="patient_id" value="{{ target_patient.id }}">
+  {% endif %}
+
+  <div class="stack">
+    <section class="card">
+      <h2 style="margin-top:0;">Display &amp; Interaction</h2>
+
+      <div class="form-group">
+        <span class="form-label">Button Size</span>
+        <div class="option-row">
+          {% for val, lbl in [('small', 'Small'), ('medium', 'Medium'), ('large', 'Large')] %}
+            <label class="option-card">
+              <input type="radio" name="button_size" value="{{ val }}" {% if active_settings.button_size == val %}checked{% endif %}>
+              <span>{{ lbl }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">Text Size</span>
+        <div class="option-row">
+          {% for val, lbl in [('small', 'Small'), ('medium', 'Medium'), ('large', 'Large'), ('xlarge', 'Extra Large')] %}
+            <label class="option-card">
+              <input type="radio" name="text_size" value="{{ val }}" {% if active_settings.text_size == val %}checked{% endif %}>
+              <span>{{ lbl }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">Theme</span>
+        <div class="option-row">
+          <label class="option-card">
+            <input type="radio" name="theme" value="light" {% if active_settings.theme == 'light' %}checked{% endif %}>
+            <span>Light Theme</span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="theme" value="dark" {% if active_settings.theme == 'dark' %}checked{% endif %}>
+            <span>Dark Theme</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <span class="form-label">Interaction Mode</span>
+        <div class="option-row">
+          <label class="option-card">
+            <input type="radio" name="interaction_mode" value="simple" {% if active_settings.interaction_mode == 'simple' %}checked{% endif %}>
+            <span>Simple Mode</span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="interaction_mode" value="standard" {% if active_settings.interaction_mode == 'standard' %}checked{% endif %}>
+            <span>Standard Mode</span>
+          </label>
+        </div>
+        <span class="form-hint">Simple Mode enlarges symbol tiles and hides extra controls for calmer focus.</span>
+      </div>
+    </section>
+
+    {% if profile %}
+    <section class="card">
+      <h2 style="margin-top:0;">Emergency Contact &amp; Notes</h2>
+      <div class="form-group">
+        <label for="emg-name">Emergency Contact Name</label>
+        <input id="emg-name" name="emergency_contact_name" type="text" value="{{ profile.emergency_contact_name }}" placeholder="e.g., Arjun Rao">
+      </div>
+      <div class="form-group">
+        <label for="emg-phone">Emergency Contact Phone</label>
+        <input id="emg-phone" name="emergency_contact_phone" type="tel" value="{{ profile.emergency_contact_phone }}" placeholder="e.g., +91 98000 00101">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="comm-notes">Communication Preference Notes (shown only to approved caregivers)</label>
+        <textarea id="comm-notes" name="communication_notes" rows="2">{{ profile.communication_notes }}</textarea>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <h2 style="margin-top:0;">Speech &amp; Voice Pacing</h2>
+
+      <div class="form-group">
+        <label for="speech_rate">Speech Speed: <span id="rate-label">{{ '%.1f'|format(active_settings.speech_rate) }}x</span></label>
+        <input id="speech_rate" name="speech_rate" type="range" min="0.5" max="1.6" step="0.1" value="{{ active_settings.speech_rate }}">
+        <div class="row-between form-hint">
+          <span>Slower (0.5x)</span>
+          <span>Normal (1.0x)</span>
+          <span>Faster (1.6x)</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="speech_lang">Preferred Language</label>
+        <select id="speech_lang" name="speech_lang">
+          {% for code, lbl in languages %}
+            <option value="{{ code }}" {% if active_settings.speech_lang == code %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+        <span class="form-hint">Available spoken voices depend on your browser and operating system.</span>
+      </div>
+
+      <div class="form-group">
+        <label for="speech_voice">Female Voice Selection (Auto-prefers female voices)</label>
+        <select id="speech_voice" name="speech_voice"
+                data-voice-select
+                data-lang-target="speech_lang"
+                data-selected-voice="{{ active_settings.speech_voice }}">
+          <option value="">Automatic (Best Available Female Voice)</option>
+        </select>
+        <span class="form-hint">SpeakEase automatically chooses a natural female voice for Telugu, Hindi, and English wherever available in your browser.</span>
+      </div>
+
+      <div class="card-soft mb-2">
+        <strong>Live Female Voice Preview</strong>
+        <p class="form-hint" style="margin:0.25rem 0 0.7rem;">Click below to hear your current speed and female voice selection.</p>
+        <div class="row">
+          <button type="button" id="preview-speak" class="btn btn-primary">{{ symbol_svg('speaker', 18) }} Test Voice</button>
+          <button type="button" id="preview-repeat" class="btn btn-soft">{{ symbol_svg('repeat', 18) }} Repeat</button>
+          <button type="button" id="preview-stop" class="btn btn-outline">Stop</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Save Accessibility Settings</button>
+    </section>
+
+    <div class="card-soft">
+      <strong>Privacy Note</strong>
+      <p class="form-hint" style="margin:0.3rem 0 0;">
+        {% if current_user %}
+          Settings are saved to your SQLite account and cached locally on this device so they remain active offline.
+        {% else %}
+          You are browsing as a guest. Changes apply immediately in this browser; sign in to save them to your account.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("settings-form");
+  const rateSlider = document.getElementById("speech_rate");
+  const rateLabel = document.getElementById("rate-label");
+  const langSel = document.getElementById("speech_lang");
+  const voiceSel = document.getElementById("speech_voice");
+  const isCaregiverEditingPatient = {{ 'true' if is_caregiver_mode and target_patient else 'false' }};
+
+  function currentPreviewOptions() {
+    return {
+      rate: parseFloat(rateSlider.value),
+      lang: langSel.value,
+      voice: voiceSel.value,
+    };
+  }
+
+  rateSlider.addEventListener("input", () => {
+    rateLabel.textContent = parseFloat(rateSlider.value).toFixed(1) + "x";
+  });
+
+  if (!isCaregiverEditingPatient) {
+    form.querySelectorAll('input[type="radio"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        const update = {};
+        update[radio.name] = radio.value;
+        window.SayWell.applySettings(update);
+      });
+    });
+  }
+
+  document.getElementById("preview-speak").addEventListener("click", () => {
+    window.SayWellSpeech.speak("Hello, welcome to SpeakEase. This is your natural female voice.", currentPreviewOptions());
+  });
+  document.getElementById("preview-repeat").addEventListener("click", () => window.SayWellSpeech.repeat());
+  document.getElementById("preview-stop").addEventListener("click", () => window.SayWellSpeech.stop());
+
+  form.addEventListener("submit", (e) => {
+    if (!{{ 'true' if current_user else 'false' }}) {
+      e.preventDefault();
+      window.SayWell.applySettings({
+        button_size: form.querySelector('input[name="button_size"]:checked').value,
+        text_size: form.querySelector('input[name="text_size"]:checked').value,
+        theme: form.querySelector('input[name="theme"]:checked').value,
+        interaction_mode: form.querySelector('input[name="interaction_mode"]:checked').value,
+        speech_rate: parseFloat(rateSlider.value),
+        speech_lang: langSel.value,
+        speech_voice: voiceSel.value,
+      });
+      window.SayWell.toast("Settings applied in this browser.");
+    }
+  });
+});
+</script>
+{% endblock %}

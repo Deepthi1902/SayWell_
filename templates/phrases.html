@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% from "_icons.html" import symbol_svg %}
+{% block title %}Favourite &amp; Saved Phrases – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Favourite &amp; Saved Phrases</h1>
+    <p class="page-subtitle">
+      Add, edit, organise, and remove your personal phrases. Changes save permanently to SQLite and sync locally for offline use.
+    </p>
+  </div>
+  <div class="row">
+    <button type="button" id="open-add-phrase-btn" class="btn btn-primary">+ Add New Phrase</button>
+    <a href="{{ url_for('communication_board') }}" class="btn btn-outline">Open Board</a>
+  </div>
+</div>
+
+<!-- Add New Phrase Section -->
+<section class="card mb-3" id="add-phrase-section">
+  <div class="row-between mb-1">
+    <h2 style="margin:0;">Add New Phrase</h2>
+    <span class="badge badge-approved">Saved Permanently</span>
+  </div>
+  <form method="post" action="{{ url_for('phrases') }}" id="add-phrase-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="add">
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label for="p-label">Short Label (Optional)</label>
+        <input id="p-label" name="label" type="text" maxlength="60" placeholder="e.g., Morning Tea">
+      </div>
+      <div class="form-group">
+        <label for="p-cat">Category</label>
+        <input id="p-cat" name="category_label" type="text" list="phrase-category-list" maxlength="40" value="Personal" required>
+        <datalist id="phrase-category-list">
+          {% for cat in category_names %}
+            <option value="{{ cat }}"></option>
+          {% endfor %}
+        </datalist>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="p-text">Custom Phrase to Speak</label>
+      <input id="p-text" name="phrase_text" type="text" required maxlength="320" placeholder="e.g., Please give me a few extra moments to reply.">
+    </div>
+    <div class="row mb-2">
+      <label class="check-label"><input type="checkbox" name="is_favourite" value="1" checked> Mark as Favourite</label>
+      <label class="check-label"><input type="checkbox" name="is_shared" value="1"> Explicitly Share with Approved Caregivers</label>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg">Save Phrase</button>
+  </form>
+</section>
+
+<!-- Filter Bar & Category Tabs -->
+<div class="row-between mb-1">
+  <h2 style="margin:0;">Your Personal Vocabulary (<span id="visible-phrase-count">{{ phrases|length }}</span>)</h2>
+  <input id="phrase-filter" type="search" style="max-width:280px;" placeholder="Search phrases..." aria-label="Search saved phrases">
+</div>
+
+{% if used_categories %}
+  <div class="category-bar mb-2" role="tablist" aria-label="Filter phrases by category">
+    <button type="button" class="cat-btn active" data-phrase-cat="all">All Categories</button>
+    <button type="button" class="cat-btn" data-phrase-cat="__favourites__">{{ symbol_svg('star', 16) }} Favourites</button>
+    {% for cat in used_categories %}
+      <button type="button" class="cat-btn" data-phrase-cat="{{ cat|lower }}">{{ cat }}</button>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if phrases %}
+  <div id="phrases-grid" class="grid grid-2">
+    {% for p in phrases %}
+      <article class="phrase-card"
+               data-cat="{{ (p.category_label or 'Personal')|lower }}"
+               data-fav="{{ '1' if p.is_favourite else '0' }}"
+               data-search="{{ (p.label ~ ' ' ~ p.phrase_text ~ ' ' ~ p.category_label)|lower }}">
+        <div>
+          <div class="row-between">
+            <span class="badge">{{ p.category_label or 'Personal' }}</span>
+            <div class="row" style="gap:0.35rem;">
+              {% if p.is_favourite %}<span class="badge badge-approved">Favourite</span>{% endif %}
+              {% if p.is_shared %}
+                <span class="badge badge-demo">Shared</span>
+              {% else %}
+                <span class="badge">Private</span>
+              {% endif %}
+            </div>
+          </div>
+          <p class="phrase-text">{{ p.phrase_text }}</p>
+          {% if p.label %}<div class="form-hint">Label: {{ p.label }}</div>{% endif %}
+        </div>
+
+        <div class="row">
+          <button type="button" class="btn btn-primary btn-sm" data-speak="{{ p.phrase_text }}">{{ symbol_svg('speaker', 16) }} Speak</button>
+
+          <form method="post" action="{{ url_for('phrases') }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="toggle_fav">
+            <input type="hidden" name="phrase_id" value="{{ p.id }}">
+            <input type="hidden" name="value" value="{{ '0' if p.is_favourite else '1' }}">
+            <button type="submit" class="btn btn-soft btn-sm">{{ 'Unfavourite' if p.is_favourite else 'Favourite' }}</button>
+          </form>
+
+          <form method="post" action="{{ url_for('phrases') }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="toggle_share">
+            <input type="hidden" name="phrase_id" value="{{ p.id }}">
+            <input type="hidden" name="value" value="{{ '0' if p.is_shared else '1' }}">
+            <button type="submit" class="btn btn-outline btn-sm">{{ 'Make Private' if p.is_shared else 'Share' }}</button>
+          </form>
+
+          <form method="post" action="{{ url_for('phrases') }}" style="margin:0;" data-confirm="Delete this saved phrase permanently?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="phrase_id" value="{{ p.id }}">
+            <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+          </form>
+        </div>
+
+        <!-- Inline Edit Phrase Form -->
+        <details class="mt-1">
+          <summary style="cursor:pointer; font-weight:700; color:var(--teal-primary);">Edit Phrase</summary>
+          <form method="post" action="{{ url_for('phrases') }}" class="mt-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="phrase_id" value="{{ p.id }}">
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label>Short Label</label>
+                <input name="label" type="text" maxlength="60" value="{{ p.label }}">
+              </div>
+              <div class="form-group">
+                <label>Category</label>
+                <input name="category_label" type="text" list="phrase-category-list" maxlength="40" value="{{ p.category_label or 'Personal' }}" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Full Phrase Text</label>
+              <input name="phrase_text" type="text" maxlength="320" value="{{ p.phrase_text }}" required>
+            </div>
+            <div class="row mb-1">
+              <label class="check-label"><input type="checkbox" name="is_favourite" value="1" {% if p.is_favourite %}checked{% endif %}> Favourite</label>
+              <label class="check-label"><input type="checkbox" name="is_shared" value="1" {% if p.is_shared %}checked{% endif %}> Share with Caregivers</label>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Save Changes</button>
+          </form>
+        </details>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <p class="form-hint" style="margin:0;">No saved phrases yet. Click <strong>+ Add New Phrase</strong> above to create your first custom phrase.</p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const addBtn = document.getElementById("open-add-phrase-btn");
+  const addSection = document.getElementById("add-phrase-section");
+  const phraseInput = document.getElementById("p-text");
+  if (addBtn && addSection) {
+    addBtn.addEventListener("click", () => {
+      addSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (phraseInput) setTimeout(() => phraseInput.focus(), 250);
+    });
+  }
+
+  const filter = document.getElementById("phrase-filter");
+  const catBtns = Array.from(document.querySelectorAll("[data-phrase-cat]"));
+  const cards = Array.from(document.querySelectorAll("#phrases-grid .phrase-card"));
+  const countEl = document.getElementById("visible-phrase-count");
+  let activeCat = "all";
+
+  function applyFilter() {
+    const q = (filter ? filter.value : "").trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((c) => {
+      const cat = c.getAttribute("data-cat");
+      const fav = c.getAttribute("data-fav") === "1";
+      const text = c.getAttribute("data-search") || "";
+      const catMatch = activeCat === "all" || (activeCat === "__favourites__" ? fav : cat === activeCat);
+      const qMatch = !q || text.includes(q);
+      const show = catMatch && qMatch;
+      c.hidden = !show;
+      if (show) visible += 1;
+    });
+    if (countEl) countEl.textContent = String(visible);
+  }
+
+  if (filter) filter.addEventListener("input", applyFilter);
+  catBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCat = btn.getAttribute("data-phrase-cat");
+      catBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      applyFilter();
+    });
+  });
+
+  if (window.SayWellOffline) {
+    window.SayWellOffline.syncBundle();
+  }
+});
+</script>
+{% endblock %}

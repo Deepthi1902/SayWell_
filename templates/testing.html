@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Testing &amp; Evaluation Guide – SayWell{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Testing &amp; Evaluation Template</h1>
+    <p class="page-subtitle">
+      Use this guide to evaluate SayWell with intended users and record honest observations.
+      No user testing results are pre-filled and this prototype is not clinically validated.
+    </p>
+  </div>
+  <div class="row">
+    <a href="{{ url_for('export_testing_csv') }}" class="btn btn-primary">Download CSV Template</a>
+    <button type="button" id="print-report" class="btn btn-outline">Print Worksheet</button>
+  </div>
+</div>
+
+<div class="alert alert-info mb-3" role="note">
+  <span><strong>Important Evaluation Notice:</strong> All status fields start as <em>Pending</em>. Record real actual results and feedback only after completing manual testing with participants or evaluators.</span>
+</div>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="min-width:200px;">Test Case</th>
+          <th style="min-width:240px;">Expected Result</th>
+          <th style="min-width:200px;">Actual Result</th>
+          <th style="min-width:125px;">Status</th>
+          <th style="min-width:200px;">Feedback</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tc, expected, actual, status, feedback in test_cases %}
+          <tr>
+            <td><strong>{{ tc }}</strong></td>
+            <td>{{ expected }}</td>
+            <td><textarea rows="2" placeholder="Record observed result...">{{ actual }}</textarea></td>
+            <td>
+              <select aria-label="Status for {{ tc }}">
+                <option value="Pending" selected>Pending</option>
+                <option value="Pass">Pass</option>
+                <option value="Fail">Fail</option>
+                <option value="Needs Improvement">Needs Improvement</option>
+              </select>
+            </td>
+            <td><textarea rows="2" placeholder="Participant or reviewer notes...">{{ feedback }}</textarea></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("print-report");
+  if (btn) btn.addEventListener("click", () => window.print());
+});
+</script>
+{% endblock %}
